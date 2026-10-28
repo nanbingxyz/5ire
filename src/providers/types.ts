@@ -23,7 +23,8 @@ export type ProviderType =
   | "UberLLM"
   | "TrustedRouter"
   | "Straitly"
-  | "WorldRouter";
+  | "WorldRouter"
+  | "Obscurify.ai";
 
 export interface INumberRange {
   min: number;
