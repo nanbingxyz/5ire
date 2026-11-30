@@ -23,7 +23,8 @@ export type ProviderType =
   | "UberLLM"
   | "TrustedRouter"
   | "Straitly"
-  | "WorldRouter";
+  | "WorldRouter"
+  | "Morse";
 
 export interface INumberRange {
   min: number;
