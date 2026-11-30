@@ -22,6 +22,7 @@ import TokenDosChatService from "./TokenDosChatService";
 import TrustedRouterChatService from "./TrustedRouterChatService";
 import UberLLMChatService from "./UberLLMChatService";
 import UnoRouterChatService from "./UnoRouterChatService";
+import WorldRouterChatService from "./WorldRouterChatService";
 import ZhipuChatService from "./ZhipuChatService";
 
 const debug = Debug("5ire:intellichat:ChatService");
@@ -74,6 +75,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new TrustedRouterChatService(provider.name, chatCtx);
     case "Straitly":
       return new StraitlyChatService(provider.name, chatCtx);
+    case "WorldRouter":
+      return new WorldRouterChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
