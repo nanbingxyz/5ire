@@ -14,6 +14,7 @@ import LiteLLMChatService from "./LiteLLMChatService";
 import LMStudioChatService from "./LMStudioChatService";
 import MistralChatService from "./MistralChatService";
 import MoonshotChatService from "./MoonshotChatService";
+import MorseChatService from "./MorseChatService";
 import OllamaChatService from "./OllamaChatService";
 import OpenAIChatService from "./OpenAIChatService";
 import PerplexityChatService from "./PerplexityChatService";
@@ -77,6 +78,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new StraitlyChatService(provider.name, chatCtx);
     case "WorldRouter":
       return new WorldRouterChatService(provider.name, chatCtx);
+    case "Morse":
+      return new MorseChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }

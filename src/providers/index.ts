@@ -12,6 +12,7 @@ import LiteLLM from "./LiteLLM";
 import LMStudio from "./LMStudio";
 import Mistral from "./Mistral";
 import Moonshot from "./Moonshot";
+import Morse from "./Morse";
 import Ollama from "./Ollama";
 import OpenAI from "./OpenAI";
 import Perplexity from "./Perplexity";
@@ -49,6 +50,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   TrustedRouter,
   Straitly,
   WorldRouter,
+  Morse,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {
