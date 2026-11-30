@@ -22,6 +22,7 @@ export type ProviderType =
   | "Atlas Cloud"
   | "UberLLM"
   | "TrustedRouter"
+  | "Straitly"
   | "WorldRouter";
 
 export interface INumberRange {
