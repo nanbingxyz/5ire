@@ -3,6 +3,7 @@ import Anthropic from "./Anthropic";
 import AtlasCloud from "./AtlasCloud";
 import Azure from "./Azure";
 import Baidu from "./Baidu";
+import Brocoding from "./Brocoding";
 import DeepSeek from "./DeepSeek";
 import Doubao from "./Doubao";
 import Fire from "./Fire";
@@ -49,6 +50,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   TrustedRouter,
   Straitly,
   WorldRouter,
+  Brocoding,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {

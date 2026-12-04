@@ -4,6 +4,7 @@ import AnthropicChatService from "./AnthropicChatService";
 import AtlasCloudChatService from "./AtlasCloudChatService";
 import AzureChatService from "./AzureChatService";
 import BaiduChatService from "./BaiduChatService";
+import BrocodingChatService from "./BrocodingChatService";
 import DeepSeekChatService from "./DeepSeekChatService";
 import DoubaoChatService from "./DoubaoChatService";
 import FireChatService from "./FireChatService";
@@ -77,6 +78,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new StraitlyChatService(provider.name, chatCtx);
     case "WorldRouter":
       return new WorldRouterChatService(provider.name, chatCtx);
+    case "Brocoding":
+      return new BrocodingChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
