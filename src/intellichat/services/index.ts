@@ -22,6 +22,7 @@ import StraitlyChatService from "./StraitlyChatService";
 import TokenDosChatService from "./TokenDosChatService";
 import TrustedRouterChatService from "./TrustedRouterChatService";
 import UberLLMChatService from "./UberLLMChatService";
+import UncensoredLabsChatService from "./UncensoredLabsChatService";
 import UnoRouterChatService from "./UnoRouterChatService";
 import WorldRouterChatService from "./WorldRouterChatService";
 import ZhipuChatService from "./ZhipuChatService";
@@ -80,6 +81,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new WorldRouterChatService(provider.name, chatCtx);
     case "Brocoding":
       return new BrocodingChatService(provider.name, chatCtx);
+    case "UncensoredLabs":
+      return new UncensoredLabsChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
