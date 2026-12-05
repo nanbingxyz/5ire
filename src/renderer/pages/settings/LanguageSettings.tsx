@@ -21,6 +21,7 @@ export default function LanguageSettings() {
           <Radio name="language" value="en" label={t("Common.English")} />
           <Radio name="language" value="zh-CN" label={t("Common.SimpleChinese")} />
           <Radio name="language" value="ru" label={t("Common.Russian")} />
+          <Radio name="language" value="ar" label={t("Common.Arabic")} />
           <Radio name="language" value="system" label={t("Appearance.System")} />
         </RadioGroup>
       </div>
