@@ -9,6 +9,7 @@ import Doubao from "./Doubao";
 import Fire from "./Fire";
 import Google from "./Google";
 import Grok from "./Grok";
+import IteraCompute from "./IteraCompute";
 import LiteLLM from "./LiteLLM";
 import LMStudio from "./LMStudio";
 import Mistral from "./Mistral";
@@ -17,9 +18,9 @@ import Ollama from "./Ollama";
 import OpenAI from "./OpenAI";
 import Perplexity from "./Perplexity";
 import Straitly from "./Straitly";
-import type { IServiceProvider, ProviderType } from "./types";
 import TokenDos from "./TokenDos";
 import TrustedRouter from "./TrustedRouter";
+import type { IServiceProvider, ProviderType } from "./types";
 import UberLLM from "./UberLLM";
 import UnoRouter from "./UnoRouter";
 import WorldRouter from "./WorldRouter";
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  IteraCompute,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {
