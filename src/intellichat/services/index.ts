@@ -10,6 +10,7 @@ import DoubaoChatService from "./DoubaoChatService";
 import FireChatService from "./FireChatService";
 import GoogleChatService from "./GoogleChatService";
 import GrokChatService from "./GrokChatService";
+import ImpactRelayChatService from "./ImpactRelayChatService";
 import type INextChatService from "./INextCharService";
 import LiteLLMChatService from "./LiteLLMChatService";
 import LMStudioChatService from "./LMStudioChatService";
@@ -80,6 +81,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new WorldRouterChatService(provider.name, chatCtx);
     case "Brocoding":
       return new BrocodingChatService(provider.name, chatCtx);
+    case "Impact Relay":
+      return new ImpactRelayChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
