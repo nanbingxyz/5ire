@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "@jest/globals";
+import InferReader from "../../src/intellichat/readers/InferReader";
 import createService from "../../src/intellichat/services";
 import InferChatService from "../../src/intellichat/services/InferChatService";
 import type { IChat, IChatContext, IChatRequestMessage } from "../../src/intellichat/types";
@@ -49,6 +50,10 @@ const setWindow = (value: unknown) => {
 class TestInferChatService extends InferChatService {
   public async makeRequestPublic(messages: IChatRequestMessage[]) {
     return this.makeRequest(messages);
+  }
+
+  public readerType() {
+    return this.getReaderType();
   }
 }
 
@@ -196,5 +201,35 @@ describe("Infer provider", () => {
     const models = await store.getModels(brocoding);
 
     expect(models.map((model) => model.name)).toEqual(["model-a", "model-b"]);
+  });
+
+  test("reads Infer's streamed delta.reasoning as reasoning text", async () => {
+    const lines = [
+      'data: {"choices":[{"index":0,"delta":{"reasoning":"Thinking it over."},"finish_reason":null}]}\n',
+      'data: {"choices":[{"index":0,"delta":{"reasoning_content":" Done."},"finish_reason":null}]}\n',
+      'data: {"choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}]}\n',
+      'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n',
+      "data: [DONE]\n",
+      "",
+    ];
+    const encoder = new TextEncoder();
+    let cursor = 0;
+    const stream = {
+      read: async () => ({ value: encoder.encode(lines[cursor]), done: cursor++ === lines.length - 1 }),
+    } as unknown as ReadableStreamDefaultReader<Uint8Array>;
+    expect(new TestInferChatService("Infer", createContext()).readerType()).toBe(InferReader);
+
+    const progress: string[] = [];
+    const result = await new InferReader(stream).read({
+      onError: jest.fn(),
+      onProgress: (_chunk: string, reasoning?: string) => {
+        if (reasoning) progress.push(reasoning);
+      },
+      onToolCalls: jest.fn(),
+    });
+
+    expect(result.reasoning).toBe("Thinking it over. Done.");
+    expect(result.content).toBe("Hello");
+    expect(progress).toEqual(["Thinking it over.", " Done."]);
   });
 });
