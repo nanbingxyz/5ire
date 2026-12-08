@@ -478,6 +478,9 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
         $models = modelsCache[cacheKey].models;
       } else {
         const modelsMap = keyBy(provider.models || [], 'name');
+        const modelsFilter = getBuiltInProvider(
+          provider.name as ProviderType,
+        )?.options?.modelsFilter;
         try {
           const headers = {
             'Content-Type': 'application/json',
@@ -498,6 +501,10 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
             .filter(
               (model: { id?: string; name: string }) =>
                 (model.id || model.name).indexOf('embed') < 0,
+            )
+            .filter(
+              (model: { id?: string; name: string }) =>
+                !modelsFilter || modelsFilter(model),
             )
             .map((model: { id?: string; name: string }) => {
               const modelName = model.id || model.name;
