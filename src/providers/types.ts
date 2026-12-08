@@ -24,7 +24,8 @@ export type ProviderType =
   | "TrustedRouter"
   | "Straitly"
   | "WorldRouter"
-  | "Brocoding";
+  | "Brocoding"
+  | "TopxAI";
 
 export interface INumberRange {
   min: number;

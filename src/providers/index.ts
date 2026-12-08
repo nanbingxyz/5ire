@@ -19,6 +19,7 @@ import Perplexity from "./Perplexity";
 import Straitly from "./Straitly";
 import type { IServiceProvider, ProviderType } from "./types";
 import TokenDos from "./TokenDos";
+import TopxAI from "./TopxAI";
 import TrustedRouter from "./TrustedRouter";
 import UberLLM from "./UberLLM";
 import UnoRouter from "./UnoRouter";
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  TopxAI,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {
