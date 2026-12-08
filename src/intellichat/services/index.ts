@@ -11,6 +11,7 @@ import FireChatService from "./FireChatService";
 import GoogleChatService from "./GoogleChatService";
 import GrokChatService from "./GrokChatService";
 import type INextChatService from "./INextCharService";
+import InferenceNetChatService from "./InferenceNetChatService";
 import LiteLLMChatService from "./LiteLLMChatService";
 import LMStudioChatService from "./LMStudioChatService";
 import MistralChatService from "./MistralChatService";
@@ -80,6 +81,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new WorldRouterChatService(provider.name, chatCtx);
     case "Brocoding":
       return new BrocodingChatService(provider.name, chatCtx);
+    case "Inference.net":
+      return new InferenceNetChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
