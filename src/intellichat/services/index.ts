@@ -4,6 +4,7 @@ import AnthropicChatService from "./AnthropicChatService";
 import AtlasCloudChatService from "./AtlasCloudChatService";
 import AzureChatService from "./AzureChatService";
 import BaiduChatService from "./BaiduChatService";
+import BF16ChatService from "./BF16ChatService";
 import BrocodingChatService from "./BrocodingChatService";
 import DeepSeekChatService from "./DeepSeekChatService";
 import DoubaoChatService from "./DoubaoChatService";
@@ -80,6 +81,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new WorldRouterChatService(provider.name, chatCtx);
     case "Brocoding":
       return new BrocodingChatService(provider.name, chatCtx);
+    case "BF16":
+      return new BF16ChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
