@@ -21,6 +21,7 @@ import type { IServiceProvider, ProviderType } from "./types";
 import TokenDos from "./TokenDos";
 import TrustedRouter from "./TrustedRouter";
 import UberLLM from "./UberLLM";
+import UncensoredLabs from "./UncensoredLabs";
 import UnoRouter from "./UnoRouter";
 import WorldRouter from "./WorldRouter";
 import Zhipu from "./Zhipu";
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  UncensoredLabs,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {
