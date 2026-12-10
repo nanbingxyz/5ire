@@ -95,12 +95,20 @@ export default function FluentApp() {
     i18n.changeLanguage(language);
   }, [language, i18n]);
 
+  const dir = useMemo(() => (/^ar(-|_|$)/i.test(language) ? "rtl" : "ltr"), [language]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = dir;
+  }, [language, dir]);
+
   useEffect(() => {
     window.bridge.renderer.show().catch(() => {});
   }, []);
 
   return (
     <FluentProvider
+      dir={dir}
       theme={theme === "light" ? lightTheme : darkTheme}
       data-theme={theme}
       style={{ background: "transparent" }}
