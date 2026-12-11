@@ -1,5 +1,6 @@
 import AI302 from "./AI302";
 import Anthropic from "./Anthropic";
+import Atlara from "./Atlara";
 import AtlasCloud from "./AtlasCloud";
 import Azure from "./Azure";
 import Baidu from "./Baidu";
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  Atlara,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {
