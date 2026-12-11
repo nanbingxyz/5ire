@@ -9,6 +9,7 @@ import Doubao from "./Doubao";
 import Fire from "./Fire";
 import Google from "./Google";
 import Grok from "./Grok";
+import ImpactRelay from "./ImpactRelay";
 import LiteLLM from "./LiteLLM";
 import LMStudio from "./LMStudio";
 import Mistral from "./Mistral";
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  "Impact Relay": ImpactRelay,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {
