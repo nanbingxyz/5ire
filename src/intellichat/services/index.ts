@@ -1,5 +1,6 @@
 import Debug from "debug";
 import type { IChatContext } from "../types";
+import AirubChatService from "./AirubChatService";
 import AnthropicChatService from "./AnthropicChatService";
 import AtlasCloudChatService from "./AtlasCloudChatService";
 import AzureChatService from "./AzureChatService";
@@ -80,6 +81,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new WorldRouterChatService(provider.name, chatCtx);
     case "Brocoding":
       return new BrocodingChatService(provider.name, chatCtx);
+    case "airub":
+      return new AirubChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
