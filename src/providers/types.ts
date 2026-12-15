@@ -24,7 +24,8 @@ export type ProviderType =
   | "TrustedRouter"
   | "Straitly"
   | "WorldRouter"
-  | "Brocoding";
+  | "Brocoding"
+  | "Infer";
 
 export interface INumberRange {
   min: number;
@@ -126,6 +127,8 @@ export interface IServiceProvider {
     apiKeyCustomizable?: boolean;
     modelsEndpoint?: string;
     isApiKeyOptional?: boolean;
+    /** Keeps only the entries from `modelsEndpoint` that can be used for chat. */
+    modelsFilter?: (model: { id?: string; name?: string; [key: string]: unknown }) => boolean;
   };
   chat: IChatConfig;
   embedding?: IEmbeddingConfig;
