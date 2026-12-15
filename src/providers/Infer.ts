@@ -4,6 +4,7 @@ export default {
   name: "Infer",
   apiBase: "https://infer.flow7.org/v1",
   currency: "USD",
+  referral: "https://infer.flow7.org/app#/keys",
   options: {
     apiBaseCustomizable: true,
     apiKeyCustomizable: true,
