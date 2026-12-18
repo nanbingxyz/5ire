@@ -7,7 +7,7 @@ export default {
   options: {
     apiBaseCustomizable: true,
     apiKeyCustomizable: true,
-    modelsEndpoint: "/models",
+    modelsEndpoint: "/models?category=text",
   },
   chat: {
     apiSchema: ["base", "key", "proxy"],
