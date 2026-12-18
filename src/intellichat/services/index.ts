@@ -8,6 +8,7 @@ import BrocodingChatService from "./BrocodingChatService";
 import DeepSeekChatService from "./DeepSeekChatService";
 import DoubaoChatService from "./DoubaoChatService";
 import FireChatService from "./FireChatService";
+import GenMagicChatService from "./GenMagicChatService";
 import GoogleChatService from "./GoogleChatService";
 import GrokChatService from "./GrokChatService";
 import type INextChatService from "./INextCharService";
@@ -80,6 +81,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new WorldRouterChatService(provider.name, chatCtx);
     case "Brocoding":
       return new BrocodingChatService(provider.name, chatCtx);
+    case "GenMagic":
+      return new GenMagicChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
