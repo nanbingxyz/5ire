@@ -7,6 +7,7 @@ import Brocoding from "./Brocoding";
 import DeepSeek from "./DeepSeek";
 import Doubao from "./Doubao";
 import Fire from "./Fire";
+import GenMagic from "./GenMagic";
 import Google from "./Google";
 import Grok from "./Grok";
 import LiteLLM from "./LiteLLM";
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  GenMagic,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {
