@@ -1,89 +1,67 @@
 import {
+  Button,
   Combobox,
-  Option,
+  type ComboboxProps,
   List,
   ListItem,
-  ComboboxProps,
-  Button,
+  Option,
   Skeleton,
   SkeletonItem,
-} from '@fluentui/react-components';
-import {
-  AddCircleFilled,
-  AddCircleRegular,
-  bundleIcon,
-  CaretRight16Regular,
-} from '@fluentui/react-icons';
-import { IChatModelConfig, IChatProviderConfig } from 'providers/types';
-import { useState, useCallback, useEffect, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import TooltipIcon from 'renderer/components/TooltipIcon';
-import useProviderStore from 'stores/useProviderStore';
-import { ERROR_MODEL } from 'consts';
-import useUI from 'hooks/useUI';
-import ModelFormDrawer from './ModelFormDrawer';
-import ModelCapabilityTag from './ModelCapabilityTag';
+} from "@fluentui/react-components";
+import { AddCircleFilled, AddCircleRegular, bundleIcon, CaretRight16Regular } from "@fluentui/react-icons";
+import { ERROR_MODEL } from "consts";
+import useUI from "hooks/useUI";
+import type { IChatModelConfig, IChatProviderConfig } from "providers/types";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import TooltipIcon from "renderer/components/TooltipIcon";
+import useProviderStore from "stores/useProviderStore";
+import ModelCapabilityTag from "./ModelCapabilityTag";
+import ModelFormDrawer from "./ModelFormDrawer";
 
 const AddIcon = bundleIcon(AddCircleFilled, AddCircleRegular);
 
 export default function ModelList({ height = 400 }: { height?: number }) {
-  const provider = useProviderStore(
-    (state) => state.provider as IChatProviderConfig,
-  );
+  const provider = useProviderStore((state) => state.provider as IChatProviderConfig);
   const { getModels } = useProviderStore();
   const { heightStyle } = useUI();
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState<boolean>(false);
-  const [selectedModel, setSelectedModel] = useState<IChatModelConfig | null>(
-    null,
-  );
+  const [selectedModel, setSelectedModel] = useState<IChatModelConfig | null>(null);
   const [loading, setLoading] = useState(false);
   const [models, setModels] = useState<IChatModelConfig[]>([]);
 
-  const onOptionSelect: ComboboxProps['onOptionSelect'] = (_, data) => {
-    setQuery(data.optionText ?? '');
+  const onOptionSelect: ComboboxProps["onOptionSelect"] = (_, data) => {
+    setQuery(data.optionText ?? "");
   };
-
-  const loadModels = useCallback(async () => {
-    try {
-      if (provider.modelsEndpoint) {
-        setLoading(true);
-      }
-      setModels(await getModels(provider, { withDisabled: true }));
-    } finally {
-      setLoading(false);
-    }
-  }, [provider.name, provider.models]);
 
   const filteredModels = useMemo(
     () =>
       models.filter((model) => {
         const label = model.label || (model.name as string);
-        return (
-          model.name !== ERROR_MODEL &&
-          label.toLowerCase().includes(query.toLowerCase().trim())
-        );
+        return model.name !== ERROR_MODEL && label.toLowerCase().includes(query.toLowerCase().trim());
       }),
     [query, models],
   );
 
   useEffect(() => {
-    loadModels();
-    return () => {
-      setLoading(false);
-      setModels([]);
-    };
-  }, [provider?.name, provider?.models]);
-
-  useEffect(() => {
-    if (provider.modelsEndpoint && provider.apiKey && provider.apiBase) {
-      loadModels();
-    } else {
-      setLoading(false);
-      setModels([]);
-    }
-  }, [provider.apiKey, provider.apiBase]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    setModels([]);
+    setLoading(!!provider.modelsEndpoint);
+    getModels(provider, { withDisabled: true, signal })
+      .then((items) => {
+        if (!signal.aborted) setModels(items);
+      })
+      .catch(() => {
+        if (!signal.aborted) setModels([]);
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [getModels, provider]);
 
   if (loading) {
     return (
@@ -140,7 +118,7 @@ export default function ModelList({ height = 400 }: { height?: number }) {
               setFormOpen(true);
             }}
           >
-            <span className="font-semibold">{t('Common.Model')}</span>
+            <span className="font-semibold">{t("Common.Model")}</span>
           </Button>
         </div>
       </div>
@@ -152,7 +130,7 @@ export default function ModelList({ height = 400 }: { height?: number }) {
       >
         {filteredModels.length === 0 ? (
           <div className="flex flex-col justify-center items-center h-96">
-            <p className="tips">{t('Common.NoModels')}</p>
+            <p className="tips">{t("Common.NoModels")}</p>
           </div>
         ) : (
           <List>
@@ -176,7 +154,7 @@ export default function ModelList({ height = 400 }: { height?: number }) {
                           <div className="w-[16px]" />
                         )}
                         <span
-                          className={`text-sm ${model.disabled || !model.isReady ? 'text-gray-300 dark:text-gray-500' : ''}`}
+                          className={`text-sm ${model.disabled || !model.isReady ? "text-gray-300 dark:text-gray-500" : ""}`}
                           title={model.name}
                         >
                           {model.label || model.name}
@@ -186,13 +164,9 @@ export default function ModelList({ height = 400 }: { height?: number }) {
                             positioning="after"
                             tip={
                               <div>
-                                <p className="font-bold mb-1 text-base">
-                                  {model.name}
-                                </p>
+                                <p className="font-bold mb-1 text-base">{model.name}</p>
                                 {model.extras?.modelId && (
-                                  <p className="text-sm text-gray-500 mb-1">
-                                    {model.extras.modelId}
-                                  </p>
+                                  <p className="text-sm text-gray-500 mb-1">{model.extras.modelId}</p>
                                 )}
                                 <p>{model.description}</p>
                               </div>
@@ -212,13 +186,7 @@ export default function ModelList({ height = 400 }: { height?: number }) {
           </List>
         )}
       </div>
-      <ModelFormDrawer
-        open={formOpen}
-        setOpen={setFormOpen}
-        model={selectedModel}
-        models={models}
-        onSaved={() => {}}
-      />
+      <ModelFormDrawer open={formOpen} setOpen={setFormOpen} model={selectedModel} models={models} onSaved={() => {}} />
     </div>
   );
 }

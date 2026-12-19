@@ -17,12 +17,13 @@ import Ollama from "./Ollama";
 import OpenAI from "./OpenAI";
 import Perplexity from "./Perplexity";
 import Straitly from "./Straitly";
-import type { IServiceProvider, ProviderType } from "./types";
 import TokenDos from "./TokenDos";
 import TrustedRouter from "./TrustedRouter";
+import type { IServiceProvider, ProviderType } from "./types";
 import UberLLM from "./UberLLM";
 import UnoRouter from "./UnoRouter";
 import WorldRouter from "./WorldRouter";
+import Xindu from "./Xindu";
 import Zhipu from "./Zhipu";
 
 export const providers: { [key: string]: IServiceProvider } = {
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  Xindu,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {

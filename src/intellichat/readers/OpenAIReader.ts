@@ -1,13 +1,11 @@
-import Debug from 'debug';
-import { IChatResponseMessage } from 'intellichat/types';
-import BaseReader from './BaseReader';
-import IChatReader, { ITool } from './IChatReader';
-
-const debug = Debug('5ire:intellichat:OpenAIReader');
+import type { IChatResponseMessage } from "intellichat/types";
+import BaseReader from "./BaseReader";
+import type IChatReader from "./IChatReader";
+import type { ITool } from "./IChatReader";
 
 /**
- * OpenAIReader handles parsing of streaming responses from OpenAI's chat API.
- * It processes OpenAI's specific JSON format with choices and delta objects.
+ * OpenAIReader handles parsing of streaming and non-streaming responses from OpenAI's chat API.
+ * It processes OpenAI's specific JSON format with choices and delta/message objects.
  */
 export default class OpenAIReader extends BaseReader implements IChatReader {
   /**
@@ -22,18 +20,19 @@ export default class OpenAIReader extends BaseReader implements IChatReader {
     }
     if (data.choices.length === 0) {
       return {
-        content: '',
-        reasoning: '',
+        content: "",
+        reasoning: "",
         isEnd: false,
         toolCalls: [],
       };
     }
     const choice = data.choices[0];
+    const message = choice.delta ?? choice.message ?? {};
     return {
-      content: choice.delta.content || '',
-      reasoning: choice.delta.reasoning_content || '',
-      isEnd: false,
-      toolCalls: choice.delta.tool_calls,
+      content: message.content || "",
+      reasoning: message.reasoning_content || "",
+      isEnd: Boolean(!choice.delta && choice.message),
+      toolCalls: message.tool_calls,
     };
   }
 
@@ -54,23 +53,23 @@ export default class OpenAIReader extends BaseReader implements IChatReader {
   /**
    * Extract tool arguments from the first tool call in the response.
    * Returns the argument index and the arguments string, or null if the message
-   * has ended or contains no tool calls.
+   * contains no tool calls.
    */
   protected parseToolArgs(respMsg: IChatResponseMessage): {
     index: number;
     args: string;
   } | null {
     try {
-      if (respMsg.isEnd || !respMsg.toolCalls) {
+      if (!respMsg.toolCalls || respMsg.toolCalls.length === 0) {
         return null;
       }
       const toolCalls = respMsg.toolCalls[0];
       return {
         index: toolCalls.index || 0,
-        args: toolCalls.function?.arguments || '',
+        args: toolCalls.function?.arguments || "",
       };
     } catch (err) {
-      console.error('parseToolArgs', err);
+      console.error("parseToolArgs", err);
     }
     return null;
   }
