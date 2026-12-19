@@ -24,7 +24,8 @@ export type ProviderType =
   | "TrustedRouter"
   | "Straitly"
   | "WorldRouter"
-  | "Brocoding";
+  | "Brocoding"
+  | "Xindu";
 
 export interface INumberRange {
   min: number;
@@ -126,6 +127,11 @@ export interface IServiceProvider {
     apiKeyCustomizable?: boolean;
     modelsEndpoint?: string;
     isApiKeyOptional?: boolean;
+    keyScopedModels?: boolean;
+    fetchModels?: (
+      provider: Pick<IChatProviderConfig, "apiKey" | "apiBase">,
+      signal?: AbortSignal,
+    ) => Promise<string[]>;
   };
   chat: IChatConfig;
   embedding?: IEmbeddingConfig;

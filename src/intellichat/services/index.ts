@@ -24,6 +24,7 @@ import TrustedRouterChatService from "./TrustedRouterChatService";
 import UberLLMChatService from "./UberLLMChatService";
 import UnoRouterChatService from "./UnoRouterChatService";
 import WorldRouterChatService from "./WorldRouterChatService";
+import XinduChatService from "./XinduChatService";
 import ZhipuChatService from "./ZhipuChatService";
 
 const debug = Debug("5ire:intellichat:ChatService");
@@ -80,6 +81,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new WorldRouterChatService(provider.name, chatCtx);
     case "Brocoding":
       return new BrocodingChatService(provider.name, chatCtx);
+    case "Xindu":
+      return new XinduChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
