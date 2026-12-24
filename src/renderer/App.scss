@@ -97,9 +97,19 @@ pre {
   max-width: 768px;
   min-width: 200px;
 }
+
+/* Code and math stay left-to-right when the interface is right-to-left. */
+[dir='rtl'] :is(pre:has(> code), code, kbd, samp, .katex) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] pre:has(> code) {
+  text-align: left;
+}
+
 ol,
 ul {
-  margin-left: 25px;
+  margin-inline-start: 25px;
 }
 ol > li {
   list-style-type: decimal;
