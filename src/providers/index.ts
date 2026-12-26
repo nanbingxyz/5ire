@@ -11,6 +11,7 @@ import Google from "./Google";
 import Grok from "./Grok";
 import LiteLLM from "./LiteLLM";
 import LMStudio from "./LMStudio";
+import MartLLM from "./MartLLM";
 import Mistral from "./Mistral";
 import Moonshot from "./Moonshot";
 import Ollama from "./Ollama";
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  MartLLM,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {

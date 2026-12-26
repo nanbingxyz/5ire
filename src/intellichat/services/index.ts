@@ -13,6 +13,7 @@ import GrokChatService from "./GrokChatService";
 import type INextChatService from "./INextCharService";
 import LiteLLMChatService from "./LiteLLMChatService";
 import LMStudioChatService from "./LMStudioChatService";
+import MartLLMChatService from "./MartLLMChatService";
 import MistralChatService from "./MistralChatService";
 import MoonshotChatService from "./MoonshotChatService";
 import OllamaChatService from "./OllamaChatService";
@@ -80,6 +81,8 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new WorldRouterChatService(provider.name, chatCtx);
     case "Brocoding":
       return new BrocodingChatService(provider.name, chatCtx);
+    case "MartLLM":
+      return new MartLLMChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }
