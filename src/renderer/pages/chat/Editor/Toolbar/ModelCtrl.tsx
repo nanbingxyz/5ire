@@ -9,8 +9,8 @@ import {
   MenuTrigger,
 } from '@fluentui/react-components';
 import { ChevronDownRegular } from '@fluentui/react-icons';
+import useToast from 'hooks/useToast';
 import { IChat, IChatContext } from 'intellichat/types';
-import { find } from 'lodash';
 import Mousetrap from 'mousetrap';
 import { IChatModelConfig, IChatProviderConfig } from 'providers/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -37,11 +37,11 @@ export default function ModelCtrl({
     return getAvailableProviders().filter((provider) => !provider.disabled);
   }, [getAvailableProviders]);
   const [query, setQuery] = useState('');
-  const [curProvider, setCurProvider] = useState<IChatProviderConfig>();
-  const [curModel, setCurModel] = useState<IChatModelConfig>();
+  const { notifyWarning } = useToast();
+  // Show the same selection used for sending, even while a switch is pending.
+  const curProvider = ctx.getProvider();
+  const curModel = ctx.getModel();
   const [models, setModels] = useState<IChatModelConfig[]>([]);
-  const isChanged = useRef(false);
-  const [isModelsLoaded, setIsModelsLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [menuModelOpen, setMenuModelOpen] = useState(false);
   const [menuProviderOpen, setMenuProviderOpen] = useState(false);
@@ -63,94 +63,47 @@ export default function ModelCtrl({
   }, [query, models]);
 
   const loadModels = useCallback(
-    async function (provider: IChatProviderConfig) {
-      setIsModelsLoaded(false);
-      setLoading(true);
-      setModels([]);
-      setCurModel(undefined);
+    async (provider: IChatProviderConfig, onUnavailable?: () => void) => {
       abortController.current?.abort();
-      abortController.current = new AbortController();
-      const { signal } = abortController.current;
+      const controller = new AbortController();
+      abortController.current = controller;
+      const { signal } = controller;
+      setLoading(true);
       try {
-        const $models = await getModels(provider, { signal });
+        const available = await getModels(provider, { signal });
         if (signal.aborted) return;
-        setModels($models);
-        const ready = $models.filter((model) => model.isReady);
-        const defaultModel = find(ready, { isDefault: true }) || ready[0];
-        if (!defaultModel) {
-          setLoading(false);
+
+        if (ctx.getProvider()?.name === provider.name) {
+          setModels(available);
+          if (ctx.getModel()?.isReady) return;
+        }
+
+        const ready = available.filter((model) => model.isReady);
+        const preferred = ready.find((model) => model.isDefault) || ready[0];
+        if (!preferred) {
+          onUnavailable?.();
           return;
         }
-        const ctxProvider = ctx.getProvider();
-        const ctxModel = ctx.getModel();
-        if (ctxProvider?.name === provider.name) {
-          const $model = find(ready, { name: ctxModel.name });
-          if ($model) {
-            setCurModel($model);
-            setIsModelsLoaded(true);
-            setLoading(false);
-            return;
-          }
-        } else {
-          editStage(chat.id, {
-            provider: provider.name,
-            model: defaultModel.name,
-          });
-        }
-        setCurModel(defaultModel);
-        setIsModelsLoaded(true);
-        setLoading(false);
-      } catch (err: any) {
-        if (signal.aborted || err.name === 'AbortError') {
-          return;
-        }
-        captureException(err);
-        setIsModelsLoaded(false);
-        setLoading(false);
+        await editStage(chat.id, {
+          provider: provider.name,
+          model: preferred.name,
+        });
+      } catch (err) {
+        if (signal.aborted) return;
+        captureException(err instanceof Error ? err : String(err));
+        onUnavailable?.();
+      } finally {
+        if (!signal.aborted) setLoading(false);
       }
     },
-    [chat.id, getModels],
+    [chat.id, ctx, editStage, getModels],
   );
 
   useEffect(() => {
-    isChanged.current = false;
-    const ctxProvider = ctx.getProvider();
-    setCurProvider(ctxProvider);
-    setCurModel(ctx.getModel());
-    loadModels(ctxProvider);
-    return () => {
-      abortController.current?.abort();
-      setCurProvider(undefined);
-      setCurModel(undefined);
-      setModels([]);
-    };
-  }, [chat.id, chat.provider, chat.model]);
-
-  useEffect(() => {
-    if (curProvider) {
-      loadModels(curProvider);
-    } else {
-      setModels([]);
-    }
-  }, [curProvider?.name]);
-
-  useEffect(() => {
-    if (chat.provider !== '' && curProvider?.name !== chat.provider) {
-      return;
-    }
-    const shouldTriggerChange =
-      isModelsLoaded &&
-      curProvider &&
-      curModel &&
-      models.some((m) => m.name === curModel.name);
-    if (shouldTriggerChange && isChanged.current) {
-      editStage(chat.id, {
-        provider: curProvider.name,
-        model: curModel.name,
-      });
-      isChanged.current = false;
-    }
-  }, [curProvider?.name, curModel?.name, isModelsLoaded]);
+    setModels([]);
+    loadModels(ctx.getProvider());
+    return () => abortController.current?.abort();
+  }, [chat.provider, chat.model, ctx, loadModels]);
 
   useEffect(() => {
     Mousetrap.bind('mod+shift+0', () => {
@@ -214,9 +167,9 @@ export default function ModelCtrl({
                 }}
                 disabled={!provider.isReady}
                 onClick={() => {
-                  isChanged.current = true;
-                  setIsModelsLoaded(false);
-                  setCurProvider(provider);
+                  loadModels(provider, () =>
+                    notifyWarning(`${provider.name} · ${t('Common.NoModels')}`),
+                  );
                 }}
               >
                 <div className="flex justify-start items-center gap-1 text-sm py-0.5">
@@ -279,7 +232,7 @@ export default function ModelCtrl({
               filteredModels.map((model: IChatModelConfig) => (
                 <MenuItem
                   key={model.name}
-                  disabled={!model.isReady}
+                  disabled={loading || !model.isReady}
                   style={{
                     paddingTop: 2,
                     paddingBottom: 2,
@@ -287,8 +240,10 @@ export default function ModelCtrl({
                     maxWidth: 500,
                   }}
                   onClick={() => {
-                    isChanged.current = true;
-                    setCurModel(model);
+                    editStage(chat.id, {
+                      provider: curProvider.name,
+                      model: model.name,
+                    }).catch(captureException);
                   }}
                 >
                   <div className="flex justify-start items-center gap-1 text-sm py-1">
