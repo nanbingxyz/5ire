@@ -134,16 +134,20 @@ export default function Editor({
             }
           } else {
             event.preventDefault();
+            const editor = editorRef.current;
+            if (!editor || !isReady || states.loading || !ctx.isReady()) return;
+            const prompt = removeTagsExceptImg(editor.innerHTML);
+            if (!prompt.trim()) return;
             setSubmitted(true);
-            onSubmit(removeTagsExceptImg(editorRef.current?.innerHTML || ""));
-            // @ts-ignore
-            editorRef.current.innerHTML = "";
+            onSubmit(prompt);
+            saveInput.cancel();
+            editor.innerHTML = "";
             editStage(chat.id, { input: "" });
           }
         }
       }
     },
-    [onSubmit, chat.id, editStage]
+    [onSubmit, chat.id, editStage, isReady, states.loading, ctx, saveInput]
   );
 
   /**

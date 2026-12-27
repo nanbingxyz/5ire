@@ -9,6 +9,7 @@ import {
   MenuTrigger,
 } from '@fluentui/react-components';
 import { ChevronDownRegular } from '@fluentui/react-icons';
+import { ERROR_MODEL } from 'consts';
 import useToast from 'hooks/useToast';
 import { IChat, IChatContext } from 'intellichat/types';
 import Mousetrap from 'mousetrap';
@@ -77,15 +78,21 @@ export default function ModelCtrl({
         const available = await getModels(provider, { signal });
         if (signal.aborted) return;
 
+        // A failed lookup says nothing about the saved model's availability.
+        if (available.some((model) => model.name === ERROR_MODEL)) {
+          onUnavailable?.();
+          return;
+        }
         const ready = available.filter((model) => model.isReady);
         if (ctx.getProvider()?.name === provider.name) {
           setModels(available);
-          // A persisted remote name alone does not prove the key can use it.
-          updateStates(chat.id, {
-            unavailableProvider: ready.length ? null : provider.name,
-          });
           const savedName = ctx.getModel()?.name;
-          if (ready.some((model) => model.name === savedName)) return;
+          const confirmed = ready.some((model) => model.name === savedName);
+          // Block stale names until the replacement is actually in the chat.
+          updateStates(chat.id, {
+            unavailableProvider: confirmed ? null : provider.name,
+          });
+          if (confirmed) return;
         }
 
         const preferred = ready.find((model) => model.isDefault) || ready[0];
@@ -97,6 +104,13 @@ export default function ModelCtrl({
           provider: provider.name,
           model: preferred.name,
         });
+        if (
+          !signal.aborted &&
+          ctx.getProvider()?.name === provider.name &&
+          ctx.getModel()?.name === preferred.name
+        ) {
+          updateStates(chat.id, { unavailableProvider: null });
+        }
       } catch (err) {
         if (signal.aborted) return;
         captureException(err instanceof Error ? err : String(err));

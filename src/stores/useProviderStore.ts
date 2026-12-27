@@ -493,10 +493,14 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
               signal: options?.signal,
             },
           );
+          if (!resp.ok) return [ErrorModel];
           const data = await resp.json();
+          const discovered = data.models ?? data.data;
+          if (!Array.isArray(discovered)) return [ErrorModel];
+          if (options?.signal?.aborted) return [];
           const isChatModel = getBuiltInProvider(provider.name as ProviderType)
             ?.options?.isChatModel;
-          $models = (data.models || data.data || [])
+          $models = discovered
             .filter(
               (model: { id?: string; name: string }) =>
                 (model.id || model.name).indexOf('embed') < 0 &&

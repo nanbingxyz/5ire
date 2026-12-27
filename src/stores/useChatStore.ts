@@ -54,7 +54,10 @@ export interface IChatStore {
   deleteFolder: (id: string) => Promise<boolean>;
   getCurFolderSettings: () => Partial<IChatFolder>;
   markFolderAsOld: (id: string) => void;
-  updateStates: (chatId: string, states: { loading?: boolean; runningTool?: string | null; unavailableProvider?: string | null }) => void;
+  updateStates: (
+    chatId: string,
+    states: { loading?: boolean; runningTool?: string | null; unavailableProvider?: string | null },
+  ) => void;
   getKeyword: (chatId: string) => string;
   setKeyword: (chatId: string, keyword: string) => void;
   // chat
@@ -254,7 +257,7 @@ const useChatStore = create<IChatStore>((set, get) => ({
     }
     return settings;
   },
-  updateStates: (chatId: string, states: { loading?: boolean; runningTool?: string | null; unavailableProvider?: string | null }) => {
+  updateStates: (chatId, states) => {
     set(
       produce((state: IChatStore) => {
         state.states[chatId] = Object.assign(state.states[chatId] || {}, states);
@@ -316,14 +319,17 @@ const useChatStore = create<IChatStore>((set, get) => ({
     if (!isUndefined(chat.prompt)) {
       $chat.prompt = (chat.prompt as IPrompt) || null;
     }
-    $chat.input = chat.input || "";
-    $chat.stream = isNil(chat.stream) ? true : chat.stream;
+    if (!isUndefined(chat.input)) {
+      $chat.input = chat.input;
+    }
+    if (!isNil(chat.stream)) {
+      $chat.stream = chat.stream;
+    }
     set(
       produce((state: IChatStore) => {
         state.chat = { ...state.chat, ...$chat };
       }),
     );
-    console.log("Edit chat", $chat);
     return $chat;
   },
   createChat: async (chat: Partial<IChat>, beforeSetCallback?: (chat: IChat) => Promise<void>) => {
