@@ -50,7 +50,12 @@ export default function ModelCtrl({
   const [loading, setLoading] = useState(false);
   const [menuModelOpen, setMenuModelOpen] = useState(false);
   const [menuProviderOpen, setMenuProviderOpen] = useState(false);
-  const abortController = useRef<AbortController | null>(null);
+  const [request, setRequest] = useState<{
+    chatId: string;
+    provider: IChatProviderConfig;
+    onUnavailable: () => void;
+  }>();
+  const pendingSave = useRef<{ chatId: string; write: Promise<void> } | null>(null);
 
   const filteredModels = useMemo(() => {
     return models
@@ -67,20 +72,44 @@ export default function ModelCtrl({
       .splice(0, MAX_MODELS);
   }, [query, models]);
 
-  const loadModels = useCallback(
-    async (provider: IChatProviderConfig, onUnavailable?: () => void) => {
-      abortController.current?.abort();
-      const controller = new AbortController();
-      abortController.current = controller;
-      const { signal } = controller;
-      setLoading(true);
+  const saveSelection = useCallback(
+    (provider: string, model: string) => {
+      const save = editStage(chat.id, { provider, model });
+      pendingSave.current = { chatId: chat.id, write: save };
+      return save;
+    },
+    [chat.id, editStage],
+  );
+
+  // An earlier database write can update the chat during a user switch.
+  // Only the pending choice should drive discovery until it finishes.
+  const choice = request?.chatId === chat.id ? request : undefined;
+  const storedProvider = choice ? undefined : chat.provider;
+  const storedModel = choice ? undefined : chat.model;
+
+  useEffect(() => {
+    setRequest((current) => (current?.chatId === chat.id ? current : undefined));
+  }, [chat.id]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const provider = choice?.provider ?? ctx.getProvider();
+    if (!choice) setModels([]);
+    setLoading(true);
+
+    async function loadModels() {
       try {
         const available = await getModels(provider, { signal });
         if (signal.aborted) return;
-
-        // A failed lookup says nothing about the saved model's availability.
+        // Write errors are reported by the caller that started the save.
+        const pending = pendingSave.current;
+        if (pending?.chatId === chat.id) {
+          await pending.write.catch(() => undefined);
+        }
+        if (signal.aborted) return;
         if (available.some((model) => model.name === ERROR_MODEL)) {
-          onUnavailable?.();
+          choice?.onUnavailable();
           return;
         }
         const ready = available.filter((model) => model.isReady);
@@ -88,7 +117,6 @@ export default function ModelCtrl({
           setModels(available);
           const savedName = ctx.getModel()?.name;
           const confirmed = ready.some((model) => model.name === savedName);
-          // Block stale names until the replacement is actually in the chat.
           updateStates(chat.id, {
             unavailableProvider: confirmed ? null : provider.name,
           });
@@ -97,13 +125,11 @@ export default function ModelCtrl({
 
         const preferred = ready.find((model) => model.isDefault) || ready[0];
         if (!preferred) {
-          onUnavailable?.();
+          choice?.onUnavailable();
           return;
         }
-        await editStage(chat.id, {
-          provider: provider.name,
-          model: preferred.name,
-        });
+        if (signal.aborted) return;
+        await saveSelection(provider.name, preferred.name);
         if (
           !signal.aborted &&
           ctx.getProvider()?.name === provider.name &&
@@ -114,19 +140,17 @@ export default function ModelCtrl({
       } catch (err) {
         if (signal.aborted) return;
         captureException(err instanceof Error ? err : String(err));
-        onUnavailable?.();
+        choice?.onUnavailable();
       } finally {
         if (!signal.aborted) setLoading(false);
+        if (choice && !signal.aborted) {
+          setRequest((current) => (current === choice ? undefined : current));
+        }
       }
-    },
-    [chat.id, ctx, editStage, getModels, updateStates],
-  );
-
-  useEffect(() => {
-    setModels([]);
-    loadModels(ctx.getProvider());
-    return () => abortController.current?.abort();
-  }, [chat.provider, chat.model, ctx, loadModels]);
+    }
+    loadModels();
+    return () => controller.abort();
+  }, [chat.id, choice, storedProvider, storedModel, ctx, getModels, saveSelection, updateStates]);
 
   useEffect(() => {
     Mousetrap.bind('mod+shift+0', () => {
@@ -190,9 +214,12 @@ export default function ModelCtrl({
                 }}
                 disabled={!provider.isReady}
                 onClick={() => {
-                  loadModels(provider, () =>
-                    notifyWarning(`${provider.name} · ${t('Common.NoModels')}`),
-                  );
+                  setRequest({
+                    chatId: chat.id,
+                    provider,
+                    onUnavailable: () =>
+                      notifyWarning(`${provider.name} · ${t('Common.NoModels')}`),
+                  });
                 }}
               >
                 <div className="flex justify-start items-center gap-1 text-sm py-0.5">
@@ -263,10 +290,7 @@ export default function ModelCtrl({
                     maxWidth: 500,
                   }}
                   onClick={() => {
-                    editStage(chat.id, {
-                      provider: curProvider.name,
-                      model: model.name,
-                    }).catch(captureException);
+                    saveSelection(curProvider.name, model.name).catch(captureException);
                   }}
                 >
                   <div className="flex justify-start items-center gap-1 text-sm py-1">

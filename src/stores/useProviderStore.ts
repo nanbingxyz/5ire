@@ -300,6 +300,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
     return provider;
   },
   overwrite: (providers: IChatProviderConfig[]) => {
+    get().clearModelsCache();
     const { provider } = get();
     window.electron.store.set('providers', providers);
     const mergedProviders = mergeProviders(providers);
@@ -375,6 +376,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
     }
   },
   deleteProvider: (providerName: string) => {
+    get().clearModelsCache(providerName);
     const customProviders = window.electron.store.get('providers');
     const updatedProviders = customProviders.filter(
       (providerItem: IChatProviderConfig) => {
@@ -468,10 +470,16 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
       // 为每个提供商生成唯一的缓存键
       const cacheKey = `${provider.name}_${provider.apiBase}_${provider.modelsEndpoint}`;
       const now = Date.now();
+      const apiKey = provider.apiKey;
+      // A key change clears the cache, but a request with the old key may still finish.
+      const usesCurrentKey = () =>
+        get().providers.find((entry) => entry.name === provider.name)?.apiKey === apiKey;
+      const cacheable = usesCurrentKey();
 
       // 检查缓存是否有效且未过期，同时确保不是强制刷新
       if (
         !options?.forceRefresh &&
+        cacheable &&
         modelsCache[cacheKey] &&
         now - modelsCache[cacheKey].timestamp < CACHE_EXPIRY_TIME
       ) {
@@ -482,8 +490,8 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
           const headers = {
             'Content-Type': 'application/json',
           } as any;
-          if (provider.apiKey) {
-            headers.Authorization = `Bearer ${provider.apiKey}`;
+          if (apiKey) {
+            headers.Authorization = `Bearer ${apiKey}`;
           }
           const resp = await fetch(
             `${provider.apiBase}${provider.modelsEndpoint}`,
@@ -498,6 +506,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
           const discovered = data.models ?? data.data;
           if (!Array.isArray(discovered)) return [ErrorModel];
           if (options?.signal?.aborted) return [];
+          if (cacheable && !usesCurrentKey()) return [ErrorModel];
           const isChatModel = getBuiltInProvider(provider.name as ProviderType)
             ?.options?.isChatModel;
           $models = discovered
@@ -517,10 +526,12 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
             });
 
           // An empty result can change as soon as a key gains chat access.
-          if ($models.length) {
-            modelsCache[cacheKey] = { models: $models, timestamp: now };
-          } else {
-            delete modelsCache[cacheKey];
+          if (cacheable) {
+            if ($models.length) {
+              modelsCache[cacheKey] = { models: $models, timestamp: now };
+            } else {
+              delete modelsCache[cacheKey];
+            }
           }
         } catch (e) {
           $models = [ErrorModel];
