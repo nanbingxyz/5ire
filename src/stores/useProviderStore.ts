@@ -512,11 +512,12 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
               });
             });
 
-          // 更新缓存
-          modelsCache[cacheKey] = {
-            models: $models,
-            timestamp: now,
-          };
+          // An empty result can change as soon as a key gains chat access.
+          if ($models.length) {
+            modelsCache[cacheKey] = { models: $models, timestamp: now };
+          } else {
+            delete modelsCache[cacheKey];
+          }
         } catch (e) {
           $models = [ErrorModel];
         }

@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import useChatStore from 'stores/useChatStore';
 import useAuthStore from 'stores/useAuthStore';
 import { IChatModelConfig, IChatProviderConfig } from 'providers/types';
-import { DEFAULT_TEMPERATURE, ERROR_MODEL, TEMP_CHAT_ID } from 'consts';
+import { DEFAULT_TEMPERATURE, TEMP_CHAT_ID } from 'consts';
 import useProviderStore from 'stores/useProviderStore';
 import { find } from 'lodash';
 import ToolStatusIndicator from './ToolStatusIndicator';
@@ -62,22 +62,8 @@ export default function FolderSettingsDialog({
     [folderProvider],
   );
 
-  const folderModelLabel = useMemo(() => {
-    if (!folderModel) return '';
-    return find(models, { name: folderModel })?.label || folderModel;
-  }, [folderModel, models]);
-
-  const loadModels = useCallback(
-    async (providerName: string) => {
-      const $models = await getModels(getAvailableProvider(providerName));
-      setModels($models);
-      const $model =
-        find($models, { name: folder?.model }) ||
-        find($models, { isDefault: true }) ||
-        $models[0];
-      setFolderModel($model.name);
-    },
-    [folder?.id, folder?.model, models],
+  const selectedModel = models.find(
+    (model) => model.name === folderModel && model.isReady,
   );
 
   const subChats = useMemo(() => {
@@ -86,6 +72,7 @@ export default function FolderSettingsDialog({
   }, [chats, folder]);
 
   const onConfirm = useCallback(async () => {
+    if (!selectedModel) return;
     await updateFolder({
       id: folder?.id as string,
       provider: folderProvider,
@@ -116,6 +103,8 @@ export default function FolderSettingsDialog({
     setOpen(false);
   }, [
     setOpen,
+    selectedModel,
+    folderProvider,
     folderModel,
     folderSystemMessage,
     folderTemperature,
@@ -146,9 +135,6 @@ export default function FolderSettingsDialog({
         $provider = getDefaultProvider();
       }
       setFolderProvider($provider.name);
-      if (folder?.model) {
-        setFolderModel(folder.model);
-      }
       setFolderSystemMessage(folder?.systemMessage || '');
       let temperature =
         folder?.temperature ||
@@ -169,10 +155,24 @@ export default function FolderSettingsDialog({
   }, [open]);
 
   useEffect(() => {
-    if (folderProvider) {
-      loadModels(folderProvider);
-    }
-  }, [folderProvider]);
+    setModels([]);
+    setFolderModel('');
+    if (!open || !folderProvider) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    getModels(provider, { signal }).then((available) => {
+      if (signal.aborted) return;
+      setModels(available);
+      const ready = available.filter((model) => model.isReady);
+      const preferred =
+        find(ready, { name: folder?.model }) ||
+        find(ready, { isDefault: true }) ||
+        ready[0];
+      setFolderModel(preferred?.name || '');
+    });
+    return () => controller.abort();
+  }, [open, folderProvider, provider, getModels, folder?.model]);
 
   return (
     <Dialog open={open}>
@@ -213,8 +213,9 @@ export default function FolderSettingsDialog({
                   <Dropdown
                     className="w-full"
                     style={{ minWidth: 260 }}
-                    placeholder="Select a model"
-                    value={folderModelLabel}
+                    placeholder={models.length ? 'Select a model' : t('Common.NoModels')}
+                    disabled={!models.length}
+                    value={selectedModel?.label || selectedModel?.name || ''}
                     onOptionSelect={(
                       _: SelectionEvents,
                       data: OptionOnSelectData,
@@ -275,7 +276,7 @@ export default function FolderSettingsDialog({
               <Button
                 appearance="primary"
                 onClick={() => onConfirm()}
-                disabled={folderModel === ERROR_MODEL}
+                disabled={!selectedModel}
               >
                 {t('Common.Save')}
               </Button>

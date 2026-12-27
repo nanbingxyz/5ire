@@ -67,20 +67,24 @@ export default function ModelCtrl({
       setIsModelsLoaded(false);
       setLoading(true);
       setModels([]);
-      if (abortController.current) {
-        abortController.current.abort();
-      }
+      setCurModel(undefined);
+      abortController.current?.abort();
       abortController.current = new AbortController();
+      const { signal } = abortController.current;
       try {
-        const $models = await getModels(provider, {
-          signal: abortController.current.signal,
-        });
+        const $models = await getModels(provider, { signal });
+        if (signal.aborted) return;
         setModels($models);
-        const defaultModel = find($models, { isDefault: true }) || $models[0];
+        const ready = $models.filter((model) => model.isReady);
+        const defaultModel = find(ready, { isDefault: true }) || ready[0];
+        if (!defaultModel) {
+          setLoading(false);
+          return;
+        }
         const ctxProvider = ctx.getProvider();
         const ctxModel = ctx.getModel();
         if (ctxProvider?.name === provider.name) {
-          const $model = find($models, { name: ctxModel.name });
+          const $model = find(ready, { name: ctxModel.name });
           if ($model) {
             setCurModel($model);
             setIsModelsLoaded(true);
@@ -97,7 +101,7 @@ export default function ModelCtrl({
         setIsModelsLoaded(true);
         setLoading(false);
       } catch (err: any) {
-        if (err.name === 'AbortError') {
+        if (signal.aborted || err.name === 'AbortError') {
           return;
         }
         captureException(err);
@@ -115,6 +119,7 @@ export default function ModelCtrl({
     setCurModel(ctx.getModel());
     loadModels(ctxProvider);
     return () => {
+      abortController.current?.abort();
       setCurProvider(undefined);
       setCurModel(undefined);
       setModels([]);
@@ -250,7 +255,7 @@ export default function ModelCtrl({
                   {t('Common.Loading')}
                 </div>
               ) : (
-                curModel?.label || curModel?.name
+                curModel?.label || curModel?.name || t('Common.NoModels')
               )}
             </div>
           </Button>
