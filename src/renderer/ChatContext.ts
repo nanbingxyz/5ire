@@ -158,6 +158,10 @@ const createChatContext = (chatId?: string): IChatContext => {
    */
   const isReady = () => {
     const $provider = getProvider();
+    const { states } = useChatStore.getState();
+    if (states[getActiveChat().id]?.unavailableProvider === $provider.name) {
+      return false;
+    }
     const $model = getModel();
     return $provider.isReady && $model?.isReady;
   };

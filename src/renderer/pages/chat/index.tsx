@@ -90,11 +90,10 @@ export default function Chat() {
   const chatSidebarShow = useAppearanceStore((state) => state.chatSidebar.show);
   const chatService = useRef<INextChatService>();
 
-  // The ready state depends only on the status of the model and the provider.
-  // When the model or provider changes, call chatContext.isReady() to get the ready state.
+  const unavailableProvider = useChatStore((state) => state.states[state.chat.id]?.unavailableProvider);
   const isReady = useMemo(() => {
     return chatContext.isReady();
-  }, [provider, model, chatContext]);
+  }, [provider, model, chatContext, unavailableProvider]);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -220,6 +219,7 @@ export default function Chat() {
 
   const onSubmit = useCallback(
     async (prompt: unknown, msgId?: string) => {
+      if (!chatContext.isReady()) return;
       chatService.current = createService(chatContext);
 
       if (!chatService.current) {

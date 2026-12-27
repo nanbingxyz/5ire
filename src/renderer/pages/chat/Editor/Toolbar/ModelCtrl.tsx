@@ -40,7 +40,11 @@ export default function ModelCtrl({
   const { notifyWarning } = useToast();
   // Show the same selection used for sending, even while a switch is pending.
   const curProvider = ctx.getProvider();
-  const curModel = ctx.getModel();
+  const updateStates = useChatStore((state) => state.updateStates);
+  const unavailable = useChatStore(
+    (state) => state.states[chat.id]?.unavailableProvider === curProvider.name,
+  );
+  const curModel = unavailable ? undefined : ctx.getModel();
   const [models, setModels] = useState<IChatModelConfig[]>([]);
   const [loading, setLoading] = useState(false);
   const [menuModelOpen, setMenuModelOpen] = useState(false);
@@ -73,12 +77,17 @@ export default function ModelCtrl({
         const available = await getModels(provider, { signal });
         if (signal.aborted) return;
 
+        const ready = available.filter((model) => model.isReady);
         if (ctx.getProvider()?.name === provider.name) {
           setModels(available);
-          if (ctx.getModel()?.isReady) return;
+          // A persisted remote name alone does not prove the key can use it.
+          updateStates(chat.id, {
+            unavailableProvider: ready.length ? null : provider.name,
+          });
+          const savedName = ctx.getModel()?.name;
+          if (ready.some((model) => model.name === savedName)) return;
         }
 
-        const ready = available.filter((model) => model.isReady);
         const preferred = ready.find((model) => model.isDefault) || ready[0];
         if (!preferred) {
           onUnavailable?.();
@@ -96,7 +105,7 @@ export default function ModelCtrl({
         if (!signal.aborted) setLoading(false);
       }
     },
-    [chat.id, ctx, editStage, getModels],
+    [chat.id, ctx, editStage, getModels, updateStates],
   );
 
   useEffect(() => {

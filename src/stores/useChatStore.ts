@@ -41,6 +41,7 @@ export interface IChatStore {
     [key: string]: {
       loading: boolean;
       runningTool: string;
+      unavailableProvider?: string | null;
     };
   };
   tempStage: Partial<IStage>;
@@ -53,7 +54,7 @@ export interface IChatStore {
   deleteFolder: (id: string) => Promise<boolean>;
   getCurFolderSettings: () => Partial<IChatFolder>;
   markFolderAsOld: (id: string) => void;
-  updateStates: (chatId: string, states: { loading?: boolean; runningTool?: string | null }) => void;
+  updateStates: (chatId: string, states: { loading?: boolean; runningTool?: string | null; unavailableProvider?: string | null }) => void;
   getKeyword: (chatId: string) => string;
   setKeyword: (chatId: string, keyword: string) => void;
   // chat
@@ -253,7 +254,7 @@ const useChatStore = create<IChatStore>((set, get) => ({
     }
     return settings;
   },
-  updateStates: (chatId: string, states: { loading?: boolean; runningTool?: string | null }) => {
+  updateStates: (chatId: string, states: { loading?: boolean; runningTool?: string | null; unavailableProvider?: string | null }) => {
     set(
       produce((state: IChatStore) => {
         state.states[chatId] = Object.assign(state.states[chatId] || {}, states);
@@ -454,7 +455,8 @@ const useChatStore = create<IChatStore>((set, get) => ({
     if ($chat.id && stats.length) {
       params.push($chat.id);
       await window.electron.db.run(`UPDATE chats SET ${stats.join(", ")} WHERE id = ?`, params);
-      const curChat = await get().getChat($chat.id);
+      // Saving a background chat must never select it after navigation.
+      const curChat = get().chats.find((c) => c.id === $chat.id) ?? (await get().fetchChat($chat.id));
       const updatedChat = { ...curChat, ...$chat } as IChat;
       set(
         produce((state: IChatStore) => {
