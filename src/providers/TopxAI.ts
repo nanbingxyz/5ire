@@ -8,6 +8,11 @@ export default {
     apiBaseCustomizable: true,
     apiKeyCustomizable: true,
     modelsEndpoint: "/models",
+    isChatModel: ({ supported_endpoint_types: endpoints }) => {
+      // Custom OpenAI-compatible servers may omit endpoint metadata.
+      if (!Array.isArray(endpoints)) return true;
+      return endpoints.includes("openai") && !endpoints.includes("image-generation");
+    },
   },
   chat: {
     apiSchema: ["base", "key", "proxy"],
@@ -29,4 +34,4 @@ export default {
     },
     models: [],
   },
-} as IServiceProvider;
+} satisfies IServiceProvider;

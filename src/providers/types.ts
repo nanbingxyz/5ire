@@ -126,6 +126,7 @@ export interface IServiceProvider {
     apiBaseCustomizable?: boolean;
     apiKeyCustomizable?: boolean;
     modelsEndpoint?: string;
+    isChatModel?: (model: Record<string, unknown>) => boolean;
     isApiKeyOptional?: boolean;
   };
   chat: IChatConfig;

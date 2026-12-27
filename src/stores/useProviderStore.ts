@@ -494,10 +494,13 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
             },
           );
           const data = await resp.json();
+          const isChatModel = getBuiltInProvider(provider.name as ProviderType)
+            ?.options?.isChatModel;
           $models = (data.models || data.data || [])
             .filter(
               (model: { id?: string; name: string }) =>
-                (model.id || model.name).indexOf('embed') < 0,
+                (model.id || model.name).indexOf('embed') < 0 &&
+                (!isChatModel || isChatModel(model)),
             )
             .map((model: { id?: string; name: string }) => {
               const modelName = model.id || model.name;
