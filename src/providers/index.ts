@@ -22,6 +22,7 @@ import TokenDos from "./TokenDos";
 import TrustedRouter from "./TrustedRouter";
 import UberLLM from "./UberLLM";
 import UnoRouter from "./UnoRouter";
+import Voight from "./Voight";
 import WorldRouter from "./WorldRouter";
 import Zhipu from "./Zhipu";
 
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  Voight,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {
