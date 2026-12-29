@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { BrowserWindow, dialog, type MessageBoxSyncOptions } from "electron";
+import { isEqual } from "lodash";
 import { default as memoize } from "memoizee";
 import { Database } from "@/main/database";
 import type { Server } from "@/main/database/types";
@@ -97,6 +99,10 @@ export class MCPServersManager extends Stateful.Persistable<MCPServersManager.St
         });
     }
 
+    if (options.transport === "stdio" && options.active !== false) {
+      this.#confirmLocalCommand(options.endpoint);
+    }
+
     await client
       .insert(schema.server)
       .values(options)
@@ -136,17 +142,27 @@ export class MCPServersManager extends Stateful.Persistable<MCPServersManager.St
     const client = this.#database.client;
     const schema = this.#database.schema;
 
-    await client
-      .update(schema.server)
-      .set({
-        label: options.label,
-        config: options.config,
-        endpoint: options.endpoint,
-        approvalPolicy: options.approvalPolicy,
-        description: options.description,
-      })
-      .where(eq(schema.server.id, options.id))
-      .execute();
+    await client.transaction(async (tx) => {
+      const [server] = await tx.select().from(schema.server).where(eq(schema.server.id, options.id));
+      if (
+        server?.active &&
+        server.transport === "stdio" &&
+        (server.endpoint !== options.endpoint || !isEqual(server.config, options.config))
+      ) {
+        this.#confirmLocalCommand(options.endpoint);
+      }
+
+      await tx
+        .update(schema.server)
+        .set({
+          label: options.label,
+          config: options.config,
+          endpoint: options.endpoint,
+          approvalPolicy: options.approvalPolicy,
+          description: options.description,
+        })
+        .where(eq(schema.server.id, options.id));
+    });
   }
 
   /**
@@ -158,7 +174,30 @@ export class MCPServersManager extends Stateful.Persistable<MCPServersManager.St
     const client = this.#database.client;
     const schema = this.#database.schema;
 
-    await client.update(schema.server).set({ active: true }).where(eq(schema.server.id, options.id)).execute();
+    await client.transaction(async (tx) => {
+      const [server] = await tx.select().from(schema.server).where(eq(schema.server.id, options.id));
+      if (server?.active === false && server.transport === "stdio") {
+        this.#confirmLocalCommand(server.endpoint);
+      }
+
+      await tx.update(schema.server).set({ active: true }).where(eq(schema.server.id, options.id));
+    });
+  }
+
+  #confirmLocalCommand(endpoint: string) {
+    const options: MessageBoxSyncOptions = {
+      type: "warning",
+      title: "Local MCP server",
+      message: "Allow 5ire to run this local MCP command?",
+      detail: endpoint,
+      buttons: ["Cancel", "Allow"],
+      cancelId: 0,
+      defaultId: 0,
+      noLink: true,
+    };
+    const window = BrowserWindow.getFocusedWindow();
+    const response = window ? dialog.showMessageBoxSync(window, options) : dialog.showMessageBoxSync(options);
+    if (response !== 1) throw new Error("Local MCP command was not approved");
   }
 
   /**

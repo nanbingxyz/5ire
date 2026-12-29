@@ -19,7 +19,7 @@ import Empty from "renderer/components/Empty";
 import Spinner from "renderer/components/Spinner";
 import useMCPServerMarketStore from "stores/useMCPServerMarketStore";
 import type { IMCPServer } from "types/mcp";
-import { highlight } from "utils/util";
+import { highlightPlainText } from "utils/util";
 
 export default function ToolMarketDrawer({
   open,
@@ -122,7 +122,7 @@ export default function ToolMarketDrawer({
                           role="gridcell"
                           className="text-base font-bold mt-1 flex"
                           dangerouslySetInnerHTML={{
-                            __html: highlight(server.name || server.key, filters),
+                            __html: highlightPlainText(server.name || server.key, filters),
                           }}
                         />
                         {server.homepage && (
@@ -144,7 +144,7 @@ export default function ToolMarketDrawer({
                       className="text-gray-700 dark:text-gray-400 text-xs"
                       // biome-ignore lint/security/noDangerouslySetInnerHtml: x
                       dangerouslySetInnerHTML={{
-                        __html: highlight(server.description || "", filters),
+                        __html: highlightPlainText(server.description || "", filters),
                       }}
                     />
                   </div>

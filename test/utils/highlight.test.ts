@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { describe, expect, test } from "@jest/globals";
-import { highlight } from "../../src/utils/util";
+import { highlight, highlightPlainText } from "../../src/utils/util";
 
 describe("highlight", () => {
   test("marks a plain keyword, ignoring case", () => {
@@ -22,5 +22,17 @@ describe("highlight", () => {
 
   test("marks each word of a keyword list as text", () => {
     expect(highlight("C++ and (x)", ["c++", "(x)"])).toEqual("<mark>C++</mark> and <mark>(x)</mark>");
+  });
+});
+
+describe("highlightPlainText", () => {
+  test("escapes markup even when no search is active", () => {
+    expect(highlightPlainText("<strong>Hello</strong> & welcome", "")).toBe(
+      "&lt;strong&gt;Hello&lt;/strong&gt; &amp; welcome",
+    );
+  });
+
+  test("highlights literal matches in the text before escaping", () => {
+    expect(highlightPlainText("C++ & Java", ["c++", "&"])).toBe("<mark>C++</mark> <mark>&amp;</mark> Java");
   });
 });

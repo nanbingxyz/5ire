@@ -1,6 +1,7 @@
 import type { ContentBlock as MCPContentBlock } from "@modelcontextprotocol/sdk/types.js";
 import Debug from "debug";
 import { ContentBlockConverter as MCPContentBlockConverter } from "intellichat/mcp/ContentBlockConverter";
+import { getToolErrorText } from "intellichat/mcp/toolErrorText";
 import type { ITool } from "intellichat/readers/IChatReader";
 import OpenAIReader from "intellichat/readers/OpenAIReader";
 import type {
@@ -65,6 +66,14 @@ export default class OpenAIChatService extends NextChatService implements INextC
       return result;
     }
     return stripHtmlTags(content);
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  protected makeAssistantContextMessage(message: IChatMessage): IChatRequestMessage {
+    return {
+      role: "assistant",
+      content: message.reply,
+    };
   }
 
   /**
@@ -136,10 +145,7 @@ export default class OpenAIChatService extends NextChatService implements INextC
           content: msg.prompt,
         });
       }
-      result.push({
-        role: "assistant",
-        content: msg.reply,
-      });
+      result.push(this.makeAssistantContextMessage(msg));
     });
 
     const processedMessages = await Promise.all(
@@ -290,7 +296,7 @@ export default class OpenAIChatService extends NextChatService implements INextC
     if (toolResult.isError) {
       toolMessageContent.push({
         type: "text",
-        text: JSON.stringify(toolResult.content?.[0] || toolResult.content),
+        text: getToolErrorText(toolResult),
       });
     }
 

@@ -6,8 +6,9 @@ import {
 } from 'intellichat/types';
 import OllamaReader from 'intellichat/readers/OllamaChatReader';
 import { ITool } from 'intellichat/readers/IChatReader';
-import { splitByImg, stripHtmlTags, urlJoin } from 'utils/util';
+import { getBase64, splitByImg, stripHtmlTags, urlJoin } from 'utils/util';
 import { ContentBlockConverter as MCPContentBlockConverter } from 'intellichat/mcp/ContentBlockConverter';
+import { getToolErrorText } from 'intellichat/mcp/toolErrorText';
 import { ContentBlock as MCPContentBlock } from '@modelcontextprotocol/sdk/types.js';
 import OpenAIChatService from './OpenAIChatService';
 import INextChatService from './INextCharService';
@@ -59,14 +60,7 @@ export default class OllamaChatService
         const base64Images = await Promise.all(
           remoteImageItems.map(async (item: any) => {
             try {
-              const response = await fetch(item.data);
-              const blob = await response.blob();
-              const base64 = await new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result);
-                reader.readAsDataURL(blob);
-              });
-              return (base64 as string).split(',')[1]; // remove data:image/png;base64,
+              return await getBase64(item.data);
             } catch (error) {
               console.error('Failed to convert image to base64:', error);
               return null;
@@ -102,7 +96,7 @@ export default class OllamaChatService
     if (toolResult.isError) {
       toolMessageContent.push({
         type: 'text',
-        text: JSON.stringify(toolResult.error),
+        text: getToolErrorText(toolResult),
       });
     }
 
@@ -223,18 +217,7 @@ export default class OllamaChatService
                   image.startsWith('blob:')
                 ) {
                   try {
-                    const bytes = await fetch(image)
-                      .then((res) => res.arrayBuffer())
-                      .then((buffer) => new Uint8Array(buffer));
-
-                    let binary = '';
-
-                    // eslint-disable-next-line no-plusplus
-                    for (let i = 0; i < bytes.byteLength; i++) {
-                      binary += String.fromCharCode(bytes[i]);
-                    }
-
-                    images[index] = btoa(binary);
+                    images[index] = await getBase64(image);
                   } catch (error) {
                     console.error('Failed to convert image to base64:', error);
                     images[index] = '';

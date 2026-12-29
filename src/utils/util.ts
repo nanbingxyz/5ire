@@ -1,7 +1,7 @@
 import { TEMP_CHAT_ID } from "consts";
 import DOMPurify from "dompurify";
 import type { IChat, IPromptDef } from "intellichat/types";
-import { escapeRegExp, isArray, isNull } from "lodash";
+import { escape, escapeRegExp, isArray, isNull } from "lodash";
 
 export function date2unix(date: Date) {
   return Math.floor(date.getTime() / 1000);
@@ -109,6 +109,18 @@ export function highlight(text: string, keyword: string | string[]) {
   return result;
 }
 
+export function highlightPlainText(text: string, keyword: string | string[]) {
+  if (!text) return "";
+  const keywords = (Array.isArray(keyword) ? keyword : [keyword]).map((word) => word?.trim()).filter(Boolean);
+  if (!keywords.length) return escape(text);
+
+  const pattern = new RegExp(`(${keywords.map(escapeRegExp).join("|")})`, "gi");
+  return text
+    .split(pattern)
+    .map((part, index) => (index % 2 === 0 ? escape(part) : `<mark>${escape(part)}</mark>`))
+    .join("");
+}
+
 export function parseVariables(text: string): string[] {
   const regex = /\{\{([^}]+)\}\}/g;
   const variables: string[] = [];
@@ -125,12 +137,12 @@ export function parseVariables(text: string): string[] {
 }
 
 export function fillVariables(text: string, variables: { [key: string]: string }) {
-  let result = text;
-  Object.keys(variables).forEach((key) => {
-    const regex = new RegExp(`{{${key}}}`, "g");
-    result = result.replace(regex, variables[key]);
+  // Same placeholder syntax and trimming as parseVariables, one pass, and the
+  // value is inserted as is (no `$&` style patterns, no regex built from a name).
+  return text.replace(/\{\{([^}]+)\}\}/g, (placeholder, name: string) => {
+    const value = variables[name.trim()];
+    return typeof value === "string" ? value : placeholder;
   });
-  return result;
 }
 export function sortPrompts(prompts: IPromptDef[]) {
   if (!isArray || prompts.length === 0) {
@@ -301,17 +313,35 @@ export function arrayBufferToBase64(buffer: ArrayBuffer) {
 }
 
 export async function getBase64(url: string): Promise<string> {
+  const imageURL = new URL(url, window.location.href);
+  if (imageURL.protocol === "https:" || imageURL.protocol === "http:") {
+    const result = await window.electron.request({ url: imageURL.href, method: "GET", responseType: "base64" });
+    if (!result.ok || typeof result.base64 !== "string") {
+      throw new Error("Failed to download image");
+    }
+    return result.base64;
+  }
+
   const resp = await fetch(url);
   return arrayBufferToBase64(await resp.arrayBuffer());
 }
 
 export function removeTagsExceptImg(html: string): string {
-  // 使用正则表达式移除除 <img> 以外的所有标签
-  return html.replace(/<(?!img\b)[^>]*>/gi, "");
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ["img"],
+    ALLOWED_ATTR: ["src"],
+    ALLOW_ARIA_ATTR: false,
+    ALLOW_DATA_ATTR: false,
+  });
 }
 
 export function stripHtmlTags(html: string): string {
-  return html.replace(/<[^>]*>/g, "");
+  const fragment = DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [],
+    ALLOWED_ATTR: [],
+    RETURN_DOM_FRAGMENT: true,
+  });
+  return fragment?.textContent ?? "";
 }
 
 export function splitByImg(html: string, base64Only: boolean = false) {

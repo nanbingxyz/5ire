@@ -37,7 +37,7 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
   const states = useChatStore().getCurState();
   const { showCitation } = useKnowledgeStore();
   const { renderMermaid } = useMermaid();
-  const { initECharts, disposeECharts } = useECharts({ message });
+  const { initECharts, disposeECharts } = useECharts();
 
   const [deferredReply, setDeferredReply] = useState("");
   const [deferredReasoning, setDeferredReasoning] = useState("");
@@ -91,10 +91,10 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
   );
 
   const renderECharts = useCallback(
-    (prefix: string, msgDom: Element) => {
+    (msgDom: Element) => {
       const charts = msgDom.querySelectorAll(".echarts-container");
       charts.forEach((chart) => {
-        initECharts(prefix, chart.id);
+        initECharts(chart);
       });
     },
     [initECharts],
@@ -118,7 +118,7 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
 
       const promptNode = messageContainer.querySelector(".msg-prompt");
       if (promptNode) {
-        renderECharts("prompt", promptNode);
+        renderECharts(promptNode);
       }
 
       const replyNode = messageContainer.querySelector(".msg-reply");
@@ -129,8 +129,8 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
           link.addEventListener("click", onCitationClick);
         });
 
-        renderECharts("reply", replyNode);
-        renderMermaid();
+        renderECharts(replyNode);
+        renderMermaid(replyNode);
       }
     }, 200);
 
@@ -302,7 +302,7 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
         {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
         <a id={`prompt-${message.id}`} aria-label={`prompt of message ${message.id}`} />
         <div className="msg-prompt my-2 flex flex-start" style={{ minHeight: "40px" }}>
-          <div className="avatar flex-shrink-0 mr-2" />
+          <div className="avatar flex-shrink-0 me-2" />
           {message.structuredPrompts ? (
             <Dialog>
               <DialogTrigger>
@@ -347,7 +347,7 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
         {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
         <a id={`#reply-${message.id}`} aria-label={`Reply ${message.id}`} />
         <div className="msg-reply mt-2 flex flex-start" style={{ minHeight: "40px" }}>
-          <div className="avatar flex-shrink-0 mr-2" />
+          <div className="avatar flex-shrink-0 me-2" />
           {replyNode()}
         </div>
 

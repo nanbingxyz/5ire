@@ -130,6 +130,14 @@ export default defineConfig(async ({ command }): Promise<RsbuildConfig> => {
           title: "5ire",
         },
       },
+      html: {
+        meta: {
+          "Content-Security-Policy": {
+            "http-equiv": "Content-Security-Policy",
+            content: "script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'",
+          },
+        },
+      },
       dev: {
         writeToDisk: true,
       },
@@ -150,11 +158,6 @@ export default defineConfig(async ({ command }): Promise<RsbuildConfig> => {
       tools: {
         rspack: {
           target: "electron-preload",
-          output: {
-            library: {
-              type: "module",
-            },
-          },
         },
         htmlPlugin: false,
       },

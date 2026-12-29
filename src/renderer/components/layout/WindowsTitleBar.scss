@@ -1,4 +1,6 @@
 .custom-titlebar {
+  /* Windows draws its window buttons on the right: keep this bar left-to-right in RTL too. */
+  direction: ltr;
   display: flex;
   align-items: center;
   flex-shrink: 0;

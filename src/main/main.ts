@@ -19,7 +19,6 @@ import {
   type MessageBoxOptions,
   nativeImage,
   nativeTheme,
-  shell,
 } from "electron";
 import Store from "electron-store";
 import { ensureDirSync } from "fs-extra";
@@ -63,6 +62,7 @@ import { MCPResourcesManager } from "@/main/services/mcp-resources-manager";
 import { MCPServersManager } from "@/main/services/mcp-servers-manager";
 import { MCPToolsManager } from "@/main/services/mcp-tools-manager";
 import { PromptManager } from "@/main/services/prompt-manager";
+import { openSafeExternal } from "@/main/services/open-external";
 import { Renderer } from "@/main/services/renderer";
 import { Settings } from "@/main/services/settings";
 import { ShutdownCoordinator } from "@/main/services/shutdown-coordinator";
@@ -251,21 +251,6 @@ const onDeepLink = (link: string) => {
   }
 };
 
-const openSafeExternal = (url: string) => {
-  const logger = Container.inject(Logger).scope("Main:OpenSafeExternal");
-  try {
-    const parsedUrl = new URL(url);
-    const allowedProtocols = ["http:", "https:", "mailto:"];
-    if (!allowedProtocols.includes(parsedUrl.protocol)) {
-      logger.warning(`Blocked unsafe protocol: ${parsedUrl.protocol}`);
-      return;
-    }
-    shell.openExternal(url);
-  } catch (e) {
-    logger.warning("Invalid URL:", url);
-  }
-};
-
 const handleDeepLinkOnColdStart = () => {
   // windows & linux
   const deepLinkingUrl = process.argv.length > 1 ? process.argv[process.argv.length - 1] : null;
@@ -441,10 +426,17 @@ const activeRequests = new Map<string, AbortController>();
 
 ipcMain.handle("request", async (event, options) => {
   const logger = Container.inject(Logger).scope("Main:Request");
-  const { url, method, headers, body, proxy, isStream } = options;
-  const requestId = Math.random().toString(36).substr(2, 9);
+  const { url, method, headers, body, proxy, isStream, responseType } = options;
+  const requestUrl = new URL(url);
+  if (requestUrl.protocol !== "http:" && requestUrl.protocol !== "https:") {
+    throw new Error("Unsupported request protocol");
+  }
+  const requestId = typeof options.requestId === "string" ? options.requestId : crypto.randomUUID();
+  const requestKey = `${event.sender.id}:${requestId}`;
+  if (activeRequests.has(requestKey)) throw new Error("Request ID already in use");
   const abortController = new AbortController();
-  activeRequests.set(requestId, abortController);
+  activeRequests.set(requestKey, abortController);
+  let isStreaming = false;
   try {
     let agent: HttpsProxyAgent<string> | undefined;
     if (proxy) {
@@ -467,13 +459,14 @@ ipcMain.handle("request", async (event, options) => {
       fetchOptions.body = body;
     }
 
-    const response = await fetch(url, fetchOptions);
-    // activeRequests.delete(requestId);
+    const response = await fetch(requestUrl, fetchOptions);
 
     if (isStream) {
       const nodeStream = response.body as Readable;
 
       if (nodeStream) {
+        isStreaming = true;
+        nodeStream.once("close", () => activeRequests.delete(requestKey));
         nodeStream.on("data", (chunk: Buffer) => {
           if (!abortController.signal.aborted) {
             event.sender.send("stream-data", requestId, new Uint8Array(chunk));
@@ -507,32 +500,36 @@ ipcMain.handle("request", async (event, options) => {
         isStream: true,
       };
     }
-    const text = await response.text();
+    const content =
+      responseType === "base64"
+        ? { base64: Buffer.from(await response.arrayBuffer()).toString("base64") }
+        : { text: await response.text() };
     return {
       ok: response.ok,
       status: response.status,
       statusText: response.statusText,
       headers: Object.fromEntries(response.headers.entries()),
-      text,
+      ...content,
       requestId,
     };
   } catch (error: unknown) {
-    activeRequests.delete(requestId);
     if (error instanceof Error && error.name === "AbortError") {
       logger.info(`Request ${requestId} was cancelled`);
     } else {
       logger.error("Request failed:", error);
     }
     throw error;
+  } finally {
+    if (!isStreaming) activeRequests.delete(requestKey);
   }
 });
 
 ipcMain.handle("cancel-request", async (event, requestId: string) => {
-  const controller = activeRequests.get(requestId);
+  const requestKey = `${event.sender.id}:${requestId}`;
+  const controller = activeRequests.get(requestKey);
   if (controller) {
     console.log(`Cancelling request ${requestId}`);
     controller.abort(); // 真正取消网络请求
-    activeRequests.delete(requestId);
     return true;
   }
   console.warn(`Request ${requestId} not found or already completed`);
@@ -603,9 +600,7 @@ ipcMain.handle("ingest-event", (_, data) => {
   Container.inject(Logger).track({ event: data.app as string });
 });
 
-ipcMain.handle("open-external", (_, url) => {
-  openSafeExternal(url);
-});
+ipcMain.handle("open-external", (_, url: unknown) => openSafeExternal(url));
 
 ipcMain.handle("get-user-data-path", (_, paths) => {
   if (paths) {

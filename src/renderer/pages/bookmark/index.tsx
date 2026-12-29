@@ -8,7 +8,7 @@ import useBookmarkStore from 'stores/useBookmarkStore';
 import { IBookmark } from 'types/bookmark';
 import useNav from 'hooks/useNav';
 import Empty from 'renderer/components/Empty';
-import { getRelativeTime, highlight } from '../../../utils/util';
+import { getRelativeTime, highlightPlainText } from '../../../utils/util';
 
 import './Bookmark.scss';
 
@@ -60,7 +60,7 @@ export default function Bookmarks() {
         <div className="px-2.5 pt-2.5 text-ellipsis text-wrap break-word">
           <strong
             dangerouslySetInnerHTML={{
-              __html: highlight(bookmark.prompt?.substring(0, 70) +
+              __html: highlightPlainText(bookmark.prompt?.substring(0, 70) +
               (bookmark.prompt.length > 70 ? '...' : ''), keyword),
             }}
           />
@@ -69,7 +69,7 @@ export default function Bookmarks() {
           <div
             className='text-xs leading-5'
             dangerouslySetInnerHTML={{
-              __html: highlight(
+              __html: highlightPlainText(
                 bookmark.reply?.substring(0, 160) +
                   (bookmark.reply.length > 160 ? '...' : ''),
                 keyword,
