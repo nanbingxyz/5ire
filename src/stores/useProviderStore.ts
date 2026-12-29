@@ -6,7 +6,7 @@ import {
   IChatProviderConfig,
   ProviderType,
 } from 'providers/types';
-import { genDefaultName } from 'utils/util';
+import { genDefaultName, getRemoteModelList } from 'utils/util';
 import { create } from 'zustand';
 import OpenAI from 'providers/OpenAI';
 import {
@@ -499,7 +499,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
           });
           options?.signal?.throwIfAborted();
           const data = JSON.parse(response.text);
-          $models = (data.models || data.data || [])
+          $models = getRemoteModelList<{ id?: string; name: string }>(data)
             .filter(
               (model: { id?: string; name: string }) =>
                 (model.id || model.name).indexOf('embed') < 0,

@@ -661,6 +661,27 @@ export function addStringTypeToEnumProperty(schema: any): any {
   return result;
 }
 
+/**
+ * Prefer OpenAI's `data` array because `models` can contain catalog cards without model IDs.
+ * Throws on malformed responses so callers keep their error fallback instead of caching them.
+ */
+export function getRemoteModelList<T>(response: unknown): T[] {
+  if (response === null || typeof response !== 'object') {
+    throw new Error('Invalid model list response');
+  }
+  const { data, models } = response as { data?: unknown; models?: unknown };
+  if (Array.isArray(data)) {
+    return data as T[];
+  }
+  if (Array.isArray(models)) {
+    return models as T[];
+  }
+  if (data === undefined && models === undefined) {
+    return [];
+  }
+  throw new Error('Invalid model list response');
+}
+
 export function genDefaultName(pool: string[], prefix: string): string {
   let i = 1;
   let name = `${prefix}${i}`;
