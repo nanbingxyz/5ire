@@ -20,10 +20,12 @@ describe('utils/util', () => {
     expect(getRemoteModelList({ data })).toBe(data);
     expect(getRemoteModelList({ data: {}, models })).toBe(models);
     expect(getRemoteModelList({ data: [], models })).toEqual([]);
-    expect(getRemoteModelList({ models: {} })).toEqual([]);
     expect(getRemoteModelList({})).toEqual([]);
-    expect(getRemoteModelList(null)).toEqual([]);
-    expect(getRemoteModelList(undefined)).toEqual([]);
+    expect(() => getRemoteModelList({ models: {} })).toThrow();
+    expect(() => getRemoteModelList({ data: {} })).toThrow();
+    expect(() => getRemoteModelList(null)).toThrow();
+    expect(() => getRemoteModelList(undefined)).toThrow();
+    expect(() => getRemoteModelList('models')).toThrow();
   });
 
   test('parseVariables', () => {
