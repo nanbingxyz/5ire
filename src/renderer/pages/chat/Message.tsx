@@ -37,7 +37,7 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
   const states = useChatStore().getCurState();
   const { showCitation } = useKnowledgeStore();
   const { renderMermaid } = useMermaid();
-  const { initECharts, disposeECharts } = useECharts({ message });
+  const { initECharts, disposeECharts } = useECharts();
 
   const [deferredReply, setDeferredReply] = useState("");
   const [deferredReasoning, setDeferredReasoning] = useState("");
@@ -91,10 +91,10 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
   );
 
   const renderECharts = useCallback(
-    (prefix: string, msgDom: Element) => {
+    (msgDom: Element) => {
       const charts = msgDom.querySelectorAll(".echarts-container");
       charts.forEach((chart) => {
-        initECharts(prefix, chart.id);
+        initECharts(chart);
       });
     },
     [initECharts],
@@ -118,7 +118,7 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
 
       const promptNode = messageContainer.querySelector(".msg-prompt");
       if (promptNode) {
-        renderECharts("prompt", promptNode);
+        renderECharts(promptNode);
       }
 
       const replyNode = messageContainer.querySelector(".msg-reply");
@@ -129,8 +129,8 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
           link.addEventListener("click", onCitationClick);
         });
 
-        renderECharts("reply", replyNode);
-        renderMermaid();
+        renderECharts(replyNode);
+        renderMermaid(replyNode);
       }
     }, 200);
 

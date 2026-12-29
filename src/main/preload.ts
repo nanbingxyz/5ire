@@ -2,9 +2,7 @@
 /* eslint no-unused-vars: off */
 
 import { contextBridge, type IpcRendererEvent, ipcRenderer } from "electron";
-import { platform } from "os";
 import type { ThemeType } from "types/appearance";
-import v8 from "v8";
 import type { DeepLinkHandlerBridge } from "@/main/bridge/deep-link-handler-bridge";
 import type { DocumentEmbedderBridge } from "@/main/bridge/document-embedder-bridge";
 import type { DocumentManagerBridge } from "@/main/bridge/document-manager-bridge";
@@ -20,14 +18,6 @@ import type { SettingsBridge } from "@/main/bridge/settings-bridge";
 import type { UpdaterBridge } from "@/main/bridge/updater-bridge";
 import { BridgeConnector } from "@/main/internal/bridge-connector";
 import type { ContentPart as DocumentContentPart } from "./next/document-loader/DocumentLoader";
-
-// Setting the file descriptor limit
-if (process.platform !== "win32") {
-  process.setFdLimit(4096);
-}
-
-// Setting V8 memory limit
-v8.setFlagsFromString("--max-old-space-size=4096");
 
 const connector = new BridgeConnector(ipcRenderer);
 
@@ -155,6 +145,14 @@ export type Channels =
   | "stream-end"
   | "stream-error";
 
+const rendererSendChannels = new Set<Channels>([
+  "install-tool-listener-ready",
+  "minimize-app",
+  "maximize-app",
+  "close-app",
+  "show-context-menu",
+]);
+
 const electronHandler = {
   upgrade: () => ipcRenderer.invoke("quit-and-upgrade"),
   request: (options: {
@@ -164,6 +162,8 @@ const electronHandler = {
     body?: string;
     proxy?: string;
     isStream?: boolean;
+    requestId?: string;
+    responseType?: "base64";
   }) => ipcRenderer.invoke("request", options),
   cancelRequest: (requestId: string) => ipcRenderer.invoke("cancel-request", requestId),
   store: {
@@ -291,7 +291,7 @@ const electronHandler = {
   ingestEvent: (data: any) => ipcRenderer.invoke("ingest-event", data),
   ipcRenderer: {
     sendMessage(channel: Channels, ...args: unknown[]) {
-      ipcRenderer.send(channel, ...args);
+      if (rendererSendChannels.has(channel)) ipcRenderer.send(channel, ...args);
     },
     on(channel: Channels, func: (...args: unknown[]) => void) {
       const subscription = (_event: IpcRendererEvent, ...args: unknown[]) => {
@@ -312,7 +312,7 @@ const electronHandler = {
       ipcRenderer.removeAllListeners(channel);
     },
   },
-  platform: platform(),
+  platform: process.platform,
   document: {
     /**
      * @deprecated This method is temporary and will be removed in a future version.

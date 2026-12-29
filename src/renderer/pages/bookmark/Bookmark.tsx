@@ -69,21 +69,20 @@ export default function Bookmark() {
     [bookmark],
   );
   const { renderMermaid } = useMermaid();
-  const { initECharts, disposeECharts } = useECharts({ message: bookmark });
+  const { initECharts, disposeECharts } = useECharts();
 
   /**
    * Renders ECharts components within a given DOM element.
    * Searches for elements with the 'echarts-container' class and initializes charts for each.
    * 
-   * @param {string} prefix - The prefix to use for chart identification
    * @param {Element} msgDom - The DOM element to search for chart containers
    */
   const renderECharts = useCallback(
-    (prefix: string, msgDom: Element) => {
+    (msgDom: Element) => {
       const charts = msgDom.querySelectorAll('.echarts-container');
       if (charts.length > 0) {
         charts.forEach((chart) => {
-          initECharts(prefix, chart.id);
+          initECharts(chart);
         });
       }
     },
@@ -121,10 +120,10 @@ export default function Bookmark() {
       return;
     }
     const promptNode = msgDom.querySelector('.bookmark-prompt') as Element;
-    renderECharts('prompt', promptNode);
+    renderECharts(promptNode);
     const replyNode = msgDom.querySelector('.bookmark-reply') as Element;
-    renderECharts('reply', replyNode);
-    renderMermaid();
+    renderECharts(replyNode);
+    renderMermaid(replyNode);
     const links = document.querySelectorAll('.bookmark-reply a');
     links.forEach((link) => {
       link.addEventListener('click', onCitationClick);

@@ -40,7 +40,7 @@ import ConfirmDialog from 'renderer/components/ConfirmDialog';
 import useNav from 'hooks/useNav';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fmtDateTime, unix2date, highlight, date2unix } from 'utils/util';
+import { fmtDateTime, unix2date, highlightPlainText, date2unix } from 'utils/util';
 import usePromptStore from 'stores/usePromptStore';
 import useToast from 'hooks/useToast';
 import useUI from 'hooks/useUI';
@@ -203,7 +203,7 @@ export default function Grid({
               <div className="flex flex-start items-center">
                 <div
                   dangerouslySetInnerHTML={{
-                    __html: highlight(item.name.value, keyword),
+                    __html: highlightPlainText(item.name.value, keyword),
                   }}
                 />
                 {item.pined ? <PinFilled className="ml-1" /> : null}

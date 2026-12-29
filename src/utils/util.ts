@@ -1,7 +1,7 @@
 import { TEMP_CHAT_ID } from "consts";
 import DOMPurify from "dompurify";
 import type { IChat, IPromptDef } from "intellichat/types";
-import { escapeRegExp, isArray, isNull } from "lodash";
+import { escape, escapeRegExp, isArray, isNull } from "lodash";
 
 export function date2unix(date: Date) {
   return Math.floor(date.getTime() / 1000);
@@ -107,6 +107,18 @@ export function highlight(text: string, keyword: string | string[]) {
     result = DOMPurify.sanitize(result).replace(regex, (match) => `<mark>${match}</mark>`);
   });
   return result;
+}
+
+export function highlightPlainText(text: string, keyword: string | string[]) {
+  if (!text) return "";
+  const keywords = (Array.isArray(keyword) ? keyword : [keyword]).map((word) => word?.trim()).filter(Boolean);
+  if (!keywords.length) return escape(text);
+
+  const pattern = new RegExp(`(${keywords.map(escapeRegExp).join("|")})`, "gi");
+  return text
+    .split(pattern)
+    .map((part, index) => (index % 2 === 0 ? escape(part) : `<mark>${escape(part)}</mark>`))
+    .join("");
 }
 
 export function parseVariables(text: string): string[] {
@@ -301,6 +313,15 @@ export function arrayBufferToBase64(buffer: ArrayBuffer) {
 }
 
 export async function getBase64(url: string): Promise<string> {
+  const imageURL = new URL(url, window.location.href);
+  if (imageURL.protocol === "https:" || imageURL.protocol === "http:") {
+    const result = await window.electron.request({ url: imageURL.href, method: "GET", responseType: "base64" });
+    if (!result.ok || typeof result.base64 !== "string") {
+      throw new Error("Failed to download image");
+    }
+    return result.base64;
+  }
+
   const resp = await fetch(url);
   return arrayBufferToBase64(await resp.arrayBuffer());
 }
@@ -320,7 +341,7 @@ export function stripHtmlTags(html: string): string {
     ALLOWED_ATTR: [],
     RETURN_DOM_FRAGMENT: true,
   });
-  return fragment.textContent ?? "";
+  return fragment?.textContent ?? "";
 }
 
 export function splitByImg(html: string, base64Only: boolean = false) {

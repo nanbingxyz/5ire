@@ -1,62 +1,43 @@
 // @ts-expect-error
 import * as echarts from "echarts";
-import JSON5 from "json5";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import useAppearanceStore from "stores/useAppearanceStore";
+import { parseChartOption } from "../libs/markdownit-plugins/chartOption";
 
-const parseOption = (optStr: string) => {
-  try {
-    const match = optStr.match(/\{(.+)\}/s);
-    if (!match) return {};
-    return JSON5.parse(`{${match[1]}}`);
-  } catch (error) {
-    throw new Error("Invalid ECharts option format");
-  }
-};
-
-export default function useECharts({ message }: { message: { id: string } }) {
+export default function useECharts() {
   const { t } = useTranslation();
   const theme = useAppearanceStore((state) => state.theme);
-  const messageId = useMemo(() => message.id, [message]);
-  const containersRef = useRef<{ [key: string]: echarts.EChartsType }>({});
+  const charts = useRef(new Map<HTMLDivElement, () => void>());
 
   const disposeECharts = () => {
-    const chartInstances = Object.values(containersRef.current);
-    chartInstances.forEach(({ cleanup }: { cleanup: Function }) => {
+    for (const cleanup of charts.current.values()) {
       cleanup();
-    });
-    containersRef.current = {};
+    }
+    charts.current.clear();
   };
 
-  const initECharts = (prefix: string, chartId: string) => {
-    if (containersRef.current[`${prefix}-${chartId}`]) return; // already initialized
-    const chartInstances = containersRef.current;
-    const container = document.querySelector(`#${messageId} .echarts-container#${chartId}`) as HTMLDivElement;
-    if (!container) return;
+  const initECharts = (container: Element) => {
+    if (!(container instanceof HTMLDivElement) || charts.current.has(container)) return;
     const encodedConfig = container.getAttribute("data-echarts-config");
     if (!encodedConfig) return;
     try {
       const config = decodeURIComponent(encodedConfig);
-      const option = parseOption(config);
+      const option = parseChartOption(config);
       const chart = echarts.init(container, theme);
       chart.setOption(option);
       const resizeHandler = () => chart.resize();
       window.addEventListener("resize", resizeHandler);
-      chartInstances[`${prefix}-${chartId}`] = {
-        chartId,
-        instance: chart,
-        cleanup: () => {
-          window.removeEventListener("resize", resizeHandler);
-          chart.dispose();
-        },
-      };
-    } catch (error: any) {
-      container.innerHTML = `
-        <div class="text-gray-400">
-          ${t("Message.Error.EChartsRenderFailed")}
-        </div>
-      `;
+      charts.current.set(container, () => {
+        window.removeEventListener("resize", resizeHandler);
+        chart.dispose();
+      });
+    } catch {
+      echarts.getInstanceByDom(container)?.dispose();
+      const errorMessage = document.createElement("div");
+      errorMessage.className = "text-gray-400";
+      errorMessage.textContent = t("Message.Error.EChartsRenderFailed");
+      container.replaceChildren(errorMessage);
     }
   };
 

@@ -1,8 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { describe, expect, test } from "@jest/globals";
-import { removeTagsExceptImg, splitByImg, stripHtmlTags } from "../../src/utils/util";
+import { describe, expect, jest, test } from "@jest/globals";
+import { getBase64, removeTagsExceptImg, splitByImg, stripHtmlTags } from "../../src/utils/util";
 
 describe("removeTagsExceptImg", () => {
   test("preserves editor text and pasted images for the message parser", () => {
@@ -25,5 +25,22 @@ describe("stripHtmlTags", () => {
       "Hello & welcome",
     );
     expect(stripHtmlTags('<p>1 &lt; 2</p><img src="https://example.com/photo.png">')).toBe("1 < 2");
+  });
+});
+
+describe("getBase64", () => {
+  test("loads an HTTP image through the desktop request bridge", async () => {
+    const request = jest.fn(async () => ({ ok: true, base64: "aW1hZ2U=" }));
+    Object.defineProperty(window, "electron", { configurable: true, value: { request } });
+    try {
+      await expect(getBase64("https://example.com/photo.png")).resolves.toBe("aW1hZ2U=");
+      expect(request).toHaveBeenCalledWith({
+        url: "https://example.com/photo.png",
+        method: "GET",
+        responseType: "base64",
+      });
+    } finally {
+      Reflect.deleteProperty(window, "electron");
+    }
   });
 });

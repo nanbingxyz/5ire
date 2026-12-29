@@ -478,6 +478,10 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
         $models = modelsCache[cacheKey].models;
       } else {
         const modelsMap = keyBy(provider.models || [], 'name');
+        const requestId = typeid().toString();
+        const abortRequest = () => {
+          void window.electron.cancelRequest(requestId).catch(() => {});
+        };
         try {
           const headers = {
             'Content-Type': 'application/json',
@@ -485,15 +489,16 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
           if (provider.apiKey) {
             headers.Authorization = `Bearer ${provider.apiKey}`;
           }
-          const resp = await fetch(
-            `${provider.apiBase}${provider.modelsEndpoint}`,
-            {
-              method: 'GET',
-              headers,
-              signal: options?.signal,
-            },
-          );
-          const data = await resp.json();
+          options?.signal?.throwIfAborted();
+          options?.signal?.addEventListener('abort', abortRequest, { once: true });
+          const response = await window.electron.request({
+            url: `${provider.apiBase}${provider.modelsEndpoint}`,
+            method: 'GET',
+            headers,
+            requestId,
+          });
+          options?.signal?.throwIfAborted();
+          const data = JSON.parse(response.text);
           $models = (data.models || data.data || [])
             .filter(
               (model: { id?: string; name: string }) =>
@@ -516,6 +521,8 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
           };
         } catch (e) {
           $models = [ErrorModel];
+        } finally {
+          options?.signal?.removeEventListener('abort', abortRequest);
         }
       }
     } else {

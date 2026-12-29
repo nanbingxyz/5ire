@@ -1,14 +1,9 @@
 //@ts-ignore
-import * as echarts from 'echarts';
-//@ts-ignore
 import MarkdownIt from 'markdown-it';
 //@ts-ignore
 import Token from 'markdown-it/lib/token.mjs';
 
 export default function markdownItEChartsPlugin(md: MarkdownIt) {
-  window.echarts = echarts; // 将 echarts 暴露到全局作用域中，以便在其他地方使用
-
-  //
   const defaultFence =
     md.renderer.rules.fence ||
     function (
@@ -51,7 +46,7 @@ export default function markdownItEChartsPlugin(md: MarkdownIt) {
            id="${chartId}"
            data-echarts-config="${encodeURIComponent(code)}"
            style="width:100%;height:400px;">
-           <pre class="overflow-y-auto" style="height:400px;max-width:100%;"><code>${code}</code></pre>
+           <pre class="overflow-y-auto" style="height:400px;max-width:100%;"><code>${md.utils.escapeHtml(code)}</code></pre>
         </div>
       `;
   };

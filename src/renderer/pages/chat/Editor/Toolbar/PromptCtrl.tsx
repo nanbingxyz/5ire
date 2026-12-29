@@ -24,7 +24,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import usePromptStore from 'stores/usePromptStore';
-import { fillVariables, highlight, insertAtCursor } from 'utils/util';
+import { fillVariables, highlightPlainText, insertAtCursor } from 'utils/util';
 import { isNil, pick } from 'lodash';
 import { IChat, IChatContext, IPrompt, IPromptDef } from 'intellichat/types';
 import useChatStore from 'stores/useChatStore';
@@ -293,7 +293,7 @@ export default function PromptCtrl({
                         >
                           <span
                             dangerouslySetInnerHTML={{
-                              __html: highlight(prompt.name, keyword),
+                              __html: highlightPlainText(prompt.name, keyword),
                             }}
                           />
                           {icon}

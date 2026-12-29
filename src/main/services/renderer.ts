@@ -1,9 +1,10 @@
-import { app, BrowserWindow, nativeTheme, shell } from "electron";
+import { app, BrowserWindow, nativeTheme } from "electron";
 import { Environment } from "@/main/environment";
 import { Container } from "@/main/internal/container";
 import { Stateful } from "@/main/internal/stateful";
 import MenuBuilder from "@/main/menu";
 import { Logger } from "@/main/services/logger";
+import { openSafeExternal } from "@/main/services/open-external";
 
 const TITLE_BAR_OVERLAY_STYLES = {
   light: {
@@ -83,8 +84,10 @@ export class Renderer extends Stateful<Renderer.State> {
       show: false,
       autoHideMenuBar: true,
       webPreferences: {
-        nodeIntegration: true,
-        webSecurity: false,
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+        webSecurity: true,
         preload: this.#environment.preloadEntry,
       },
     };
@@ -124,7 +127,7 @@ export class Renderer extends Stateful<Renderer.State> {
     new MenuBuilder(window).buildMenu();
 
     window.webContents.setWindowOpenHandler(({ url }) => {
-      shell.openExternal(url).catch((error) => {
+      openSafeExternal(url).catch((error) => {
         logger.capture(error, {
           reason: `Failed to open external link: ${url}`,
         });
