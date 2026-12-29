@@ -6,10 +6,18 @@
   background: rgba(var(--color-bg-surface-1), 0.8);
 }
 
+/* On macOS the app header (window buttons, search) stays on the left in RTL: keep the chat buttons clear of it. */
+@media screen and (width >= 768px) {
+  [dir='rtl'] main.darwin .chat-header {
+    padding-left: 17rem;
+  }
+}
+
 .message {
-  text-align: left;
+  text-align: start;
   font-family:
     Barlow,
+    'Noto Sans Arabic',
     -apple-system,
     BlinkMacSystemFont,
     'PingFang SC',
@@ -99,11 +107,11 @@
 }
 
 .message-cited-files {
-  margin-left: 40px;
+  margin-inline-start: 40px;
 }
 
 .message-toolbar {
-  margin-left: 40px;
+  margin-inline-start: 40px;
   margin-top: 7px;
   margin-bottom: 10px;
 
