@@ -322,6 +322,14 @@ export class MCPToolsManager extends Stateful<MCPToolsManager.State> {
         },
       );
 
+      if (!result.isError && result.structuredContent && Array.isArray(result.content) && !result.content.length) {
+        return {
+          ...result,
+          isError: false,
+          content: [{ type: "text" as const, text: JSON.stringify(result.structuredContent) }],
+        };
+      }
+
       return { isError: false, ...result };
     } catch (error) {
       return {
