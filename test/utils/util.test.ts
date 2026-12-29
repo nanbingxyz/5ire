@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { IPromptDef } from '../../src/intellichat/types';
 import {
   fillVariables,
+  getRemoteModelList,
   parseVariables,
   sortPrompts,
   transformPropertiesType,
@@ -9,6 +10,22 @@ import {
 import exp from 'constants';
 
 describe('utils/util', () => {
+  test('getRemoteModelList', () => {
+    const data = [{ id: 'openai-model' }];
+    const models = [{ name: 'ollama-model' }];
+    expect(
+      getRemoteModelList({ data, models: [{ slug: 'catalog-card' }] }),
+    ).toBe(data);
+    expect(getRemoteModelList({ models })).toBe(models);
+    expect(getRemoteModelList({ data })).toBe(data);
+    expect(getRemoteModelList({ data: {}, models })).toBe(models);
+    expect(getRemoteModelList({ data: [], models })).toEqual([]);
+    expect(getRemoteModelList({ models: {} })).toEqual([]);
+    expect(getRemoteModelList({})).toEqual([]);
+    expect(getRemoteModelList(null)).toEqual([]);
+    expect(getRemoteModelList(undefined)).toEqual([]);
+  });
+
   test('parseVariables', () => {
     const str1 = 'hello {{name}}';
     const str2 = 'hello {{name}} {{age}}';

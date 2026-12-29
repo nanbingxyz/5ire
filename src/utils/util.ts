@@ -661,6 +661,18 @@ export function addStringTypeToEnumProperty(schema: any): any {
   return result;
 }
 
+/** Prefer OpenAI's `data` array because `models` can contain catalog cards without model IDs. */
+export function getRemoteModelList<T>(response: unknown): T[] {
+  const { data, models } = (response ?? {}) as {
+    data?: unknown;
+    models?: unknown;
+  };
+  if (Array.isArray(data)) {
+    return data as T[];
+  }
+  return Array.isArray(models) ? (models as T[]) : [];
+}
+
 export function genDefaultName(pool: string[], prefix: string): string {
   let i = 1;
   let name = `${prefix}${i}`;
