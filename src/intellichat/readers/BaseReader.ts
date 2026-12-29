@@ -413,7 +413,10 @@ export default abstract class BaseReader implements IChatReader {
    * @returns Merged object containing all parsed tool arguments
    */
   private finalizeToolArguments(toolArguments: string[]): any {
-    const parsedArgs = toolArguments.map((arg) => JSON.parse(arg));
+    // a tool without parameters streams no argument text at all
+    const parsedArgs = toolArguments
+      .filter((arg) => arg.trim() !== '')
+      .map((arg) => JSON.parse(arg));
     return merge({}, ...parsedArgs);
   }
 }
