@@ -17,7 +17,14 @@ export type ProviderType =
   | "Zhipu"
   | "Perplexity"
   | "LiteLLM"
-  | "UnoRouter";
+  | "UnoRouter"
+  | "TokenDos"
+  | "Atlas Cloud"
+  | "UberLLM"
+  | "TrustedRouter"
+  | "Straitly"
+  | "WorldRouter"
+  | "Brocoding";
 
 export interface INumberRange {
   min: number;

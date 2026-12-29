@@ -30,6 +30,11 @@ const CLIENT_IMPLEMENTATION: Implementation = {
 const CLIENT_CAPABILITIES: ClientCapabilities = {};
 
 /**
+ * The shortest time between two automatic reconnects to the same server after its session expired.
+ */
+const RECONNECT_INTERVAL = 30_000;
+
+/**
  * Manages connections to Model Context Protocol (MCP) servers.
  *
  * This class handles the lifecycle of MCP server connections including:
@@ -46,6 +51,7 @@ export class MCPConnectionsManager extends Stateful<MCPConnectionsManager.State>
   #database = Container.inject(Database);
   #emitter = Emitter.create<MCPConnectionsManager.Events>();
   #serversManager = Container.inject(MCPServersManager);
+  #reconnectedAt = new Map<string, number>();
 
   /**
    * The emitter for MCP server events.
@@ -66,10 +72,11 @@ export class MCPConnectionsManager extends Stateful<MCPConnectionsManager.State>
    * Creates a transport client for connecting to an MCP server based on the server's transport configuration.
    *
    * @param server - The server configuration containing transport type, endpoint, and optional config
+   * @param onSessionExpired - Called when an HTTP server answers 404 to a request that carries a session ID
    * @returns A configured client transport instance ready for MCP communication
    * @throws {Error} When stdio transport endpoint is invalid or missing command
    */
-  #transport(server: MCPConnectionsManager.ServerSnapshot) {
+  #transport(server: MCPConnectionsManager.ServerSnapshot, onSessionExpired: () => void) {
     if (server.transport === "stdio") {
       const args = parseCommandLine(server.endpoint);
       const command = args.shift();
@@ -93,7 +100,51 @@ export class MCPConnectionsManager extends Stateful<MCPConnectionsManager.State>
 
     // StreamableHTTPClientTransport can handle both SSE and HTTP Stream transport modes
     // so SSEClientTransport is no longer needed
-    return new StreamableHTTPClientTransport(url, { requestInit });
+    return new StreamableHTTPClientTransport(url, {
+      requestInit,
+      // A 404 to a request that carries an `Mcp-Session-Id` means the server no longer knows
+      // the session (for example after a restart), and the client must start a new one.
+      // @see https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#session-management
+      fetch: async (input, init) => {
+        const response = await fetch(input, init);
+
+        if (response.status === 404 && new Headers(init?.headers).has("mcp-session-id")) {
+          onSessionExpired();
+        }
+
+        return response;
+      },
+    });
+  }
+
+  /**
+   * Replaces a connected client whose HTTP session the server no longer knows with a new connection.
+   *
+   * @param server - The server configuration the client was connected with
+   * @param client - The client whose session expired
+   */
+  #reconnect(server: MCPConnectionsManager.ServerSnapshot, client: Client) {
+    const connection = this.state.connections.get(server.id);
+
+    // Ignore clients that were already replaced or disconnected.
+    if (connection?.status !== "connected" || connection.client !== client) {
+      return;
+    }
+
+    const logger = this.#logger.scope("Reconnect");
+    const now = Date.now();
+
+    // A server that forgets every session (for example several instances behind a load balancer
+    // without sticky sessions) must not cause a reconnect loop.
+    if (now - (this.#reconnectedAt.get(server.id) ?? 0) < RECONNECT_INTERVAL) {
+      return logger.warning(`Session expired again, not reconnecting yet: ${server.id} ("${server.endpoint}")`);
+    }
+
+    this.#reconnectedAt.set(server.id, now);
+    logger.info(`Session expired, reconnecting to mcp server: ${server.id} ("${server.endpoint}")`);
+
+    this.#disconnect(server.id);
+    this.#connect(server);
   }
 
   /**
@@ -131,7 +182,21 @@ export class MCPConnectionsManager extends Stateful<MCPConnectionsManager.State>
 
           try {
             const client = new Client(CLIENT_IMPLEMENTATION, { capabilities: CLIENT_CAPABILITIES });
-            const capabilities = await client.connect(this.#transport(server), {}).then(() => {
+            let sessionExpired = false;
+            const transport = this.#transport(server, () => {
+              sessionExpired = true;
+            });
+
+            // The transport reports the failed request here before rejecting it. Reconnect on the
+            // next tick, so the caller of that request still gets the server's 404 error.
+            client.onerror = () => {
+              if (sessionExpired) {
+                sessionExpired = false;
+                setTimeout(() => this.#reconnect(server, client));
+              }
+            };
+
+            const capabilities = await client.connect(transport, {}).then(() => {
               const data = client.getServerCapabilities();
 
               if (!data) {

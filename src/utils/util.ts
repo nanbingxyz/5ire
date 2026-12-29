@@ -1,7 +1,7 @@
 import { TEMP_CHAT_ID } from "consts";
 import DOMPurify from "dompurify";
 import type { IChat, IPromptDef } from "intellichat/types";
-import { isArray, isNull } from "lodash";
+import { escapeRegExp, isArray, isNull } from "lodash";
 
 export function date2unix(date: Date) {
   return Math.floor(date.getTime() / 1000);
@@ -98,12 +98,12 @@ export function highlight(text: string, keyword: string | string[]) {
   if (!keyword) return text;
   if (typeof keyword === "string") {
     if (keyword.trim() === "") return text;
-    const regex = new RegExp(keyword.trim(), "gi");
+    const regex = new RegExp(escapeRegExp(keyword.trim()), "gi");
     return DOMPurify.sanitize(text).replace(regex, (match) => `<mark>${match}</mark>`);
   }
   let result = text;
   keyword.forEach((word) => {
-    const regex = new RegExp(word, "gi");
+    const regex = new RegExp(escapeRegExp(word), "gi");
     result = DOMPurify.sanitize(result).replace(regex, (match) => `<mark>${match}</mark>`);
   });
   return result;
@@ -125,12 +125,12 @@ export function parseVariables(text: string): string[] {
 }
 
 export function fillVariables(text: string, variables: { [key: string]: string }) {
-  let result = text;
-  Object.keys(variables).forEach((key) => {
-    const regex = new RegExp(`{{${key}}}`, "g");
-    result = result.replace(regex, variables[key]);
+  // Same placeholder syntax and trimming as parseVariables, one pass, and the
+  // value is inserted as is (no `$&` style patterns, no regex built from a name).
+  return text.replace(/\{\{([^}]+)\}\}/g, (placeholder, name: string) => {
+    const value = variables[name.trim()];
+    return typeof value === "string" ? value : placeholder;
   });
-  return result;
 }
 export function sortPrompts(prompts: IPromptDef[]) {
   if (!isArray || prompts.length === 0) {
@@ -421,9 +421,28 @@ export function extractFirstLevelBrackets(text: string): string[] {
   const stack = [];
   let current = "";
   let firstLevelCapture = false;
+  let inString = false;
+  let escaped = false;
 
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
+
+    if (inString) {
+      // braces inside JSON string values do not count
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      current += char;
+      continue;
+    }
+
+    if (char === '"' && stack.length > 0) {
+      inString = true;
+    }
 
     if (char === "{") {
       if (stack.length === 0) {

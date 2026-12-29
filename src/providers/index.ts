@@ -1,7 +1,9 @@
 import AI302 from "./AI302";
 import Anthropic from "./Anthropic";
+import AtlasCloud from "./AtlasCloud";
 import Azure from "./Azure";
 import Baidu from "./Baidu";
+import Brocoding from "./Brocoding";
 import DeepSeek from "./DeepSeek";
 import Doubao from "./Doubao";
 import Fire from "./Fire";
@@ -14,8 +16,13 @@ import Moonshot from "./Moonshot";
 import Ollama from "./Ollama";
 import OpenAI from "./OpenAI";
 import Perplexity from "./Perplexity";
+import Straitly from "./Straitly";
 import type { IServiceProvider, ProviderType } from "./types";
+import TokenDos from "./TokenDos";
+import TrustedRouter from "./TrustedRouter";
+import UberLLM from "./UberLLM";
 import UnoRouter from "./UnoRouter";
+import WorldRouter from "./WorldRouter";
 import Zhipu from "./Zhipu";
 
 export const providers: { [key: string]: IServiceProvider } = {
@@ -37,6 +44,13 @@ export const providers: { [key: string]: IServiceProvider } = {
   "5ire": Fire,
   LiteLLM,
   UnoRouter,
+  TokenDos,
+  "Atlas Cloud": AtlasCloud,
+  UberLLM,
+  TrustedRouter,
+  Straitly,
+  WorldRouter,
+  Brocoding,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {

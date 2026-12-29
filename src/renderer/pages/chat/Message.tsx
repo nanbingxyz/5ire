@@ -302,7 +302,7 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
         {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
         <a id={`prompt-${message.id}`} aria-label={`prompt of message ${message.id}`} />
         <div className="msg-prompt my-2 flex flex-start" style={{ minHeight: "40px" }}>
-          <div className="avatar flex-shrink-0 mr-2" />
+          <div className="avatar flex-shrink-0 me-2" />
           {message.structuredPrompts ? (
             <Dialog>
               <DialogTrigger>
@@ -347,7 +347,7 @@ export default function Message({ message, isReady }: { message: IChatMessage; i
         {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
         <a id={`#reply-${message.id}`} aria-label={`Reply ${message.id}`} />
         <div className="msg-reply mt-2 flex flex-start" style={{ minHeight: "40px" }}>
-          <div className="avatar flex-shrink-0 mr-2" />
+          <div className="avatar flex-shrink-0 me-2" />
           {replyNode()}
         </div>
 

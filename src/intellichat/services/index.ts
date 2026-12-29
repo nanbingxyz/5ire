@@ -1,8 +1,10 @@
 import Debug from "debug";
 import type { IChatContext } from "../types";
 import AnthropicChatService from "./AnthropicChatService";
+import AtlasCloudChatService from "./AtlasCloudChatService";
 import AzureChatService from "./AzureChatService";
 import BaiduChatService from "./BaiduChatService";
+import BrocodingChatService from "./BrocodingChatService";
 import DeepSeekChatService from "./DeepSeekChatService";
 import DoubaoChatService from "./DoubaoChatService";
 import FireChatService from "./FireChatService";
@@ -16,7 +18,12 @@ import MoonshotChatService from "./MoonshotChatService";
 import OllamaChatService from "./OllamaChatService";
 import OpenAIChatService from "./OpenAIChatService";
 import PerplexityChatService from "./PerplexityChatService";
+import StraitlyChatService from "./StraitlyChatService";
+import TokenDosChatService from "./TokenDosChatService";
+import TrustedRouterChatService from "./TrustedRouterChatService";
+import UberLLMChatService from "./UberLLMChatService";
 import UnoRouterChatService from "./UnoRouterChatService";
+import WorldRouterChatService from "./WorldRouterChatService";
 import ZhipuChatService from "./ZhipuChatService";
 
 const debug = Debug("5ire:intellichat:ChatService");
@@ -59,6 +66,20 @@ export default function createService(chatCtx: IChatContext): INextChatService {
       return new LiteLLMChatService(provider.name, chatCtx);
     case "UnoRouter":
       return new UnoRouterChatService(provider.name, chatCtx);
+    case "TokenDos":
+      return new TokenDosChatService(provider.name, chatCtx);
+    case "Atlas Cloud":
+      return new AtlasCloudChatService(provider.name, chatCtx);
+    case "UberLLM":
+      return new UberLLMChatService(provider.name, chatCtx);
+    case "TrustedRouter":
+      return new TrustedRouterChatService(provider.name, chatCtx);
+    case "Straitly":
+      return new StraitlyChatService(provider.name, chatCtx);
+    case "WorldRouter":
+      return new WorldRouterChatService(provider.name, chatCtx);
+    case "Brocoding":
+      return new BrocodingChatService(provider.name, chatCtx);
     default:
       return new OpenAIChatService(provider.name, chatCtx);
   }

@@ -20,10 +20,17 @@ export default class PerplexityChatService
     const provider = this.context.getProvider();
     const payload = await this.makePayload(messages, msgId);
     const url = urlJoin('/chat/completions', provider.apiBase.trim());
-    const headers = {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${provider.apiKey.trim()}`,
     };
+    try {
+      if (new URL(url).hostname.toLowerCase() === 'api.perplexity.ai') {
+        headers['X-Pplx-Integration'] = '5ire';
+      }
+    } catch {
+      // Ignore malformed custom base URLs
+    }
     const isStream = this.context.isStream();
     return this.makeHttpRequest(url, headers, payload, isStream);
   }
