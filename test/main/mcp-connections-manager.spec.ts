@@ -61,6 +61,10 @@ async function startServer() {
     initializeCount++;
     const server = new McpServer({ name: "restartable", version: "1.0.0" });
     server.tool("echo", { text: z.string() }, async ({ text }) => ({ content: [{ type: "text", text }] }));
+    server.tool("quote", { includeText: z.boolean() }, async ({ includeText }) => ({
+      content: includeText ? [{ type: "text", text: "ACME costs 12.50" }] : [],
+      structuredContent: { symbol: "ACME", price: 12.5 },
+    }));
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
       enableJsonResponse: true,
@@ -130,6 +134,28 @@ describe("MCPConnectionsManager", () => {
     await server?.close();
     server = undefined;
     connections = undefined;
+  });
+
+  test("provides text for structured-only tool results without duplicating server content", async () => {
+    server = await startServer();
+    const managers = setup(server.url);
+    connections = managers.connections;
+    await connections.init();
+    await waitFor(() => connections?.state.connections.get("srv-1")?.status === "connected");
+
+    const call = (includeText: boolean) =>
+      managers.tools.legacyCall({ client: "t_01", name: "quote", arguments: { includeText } });
+    const quote = { symbol: "ACME", price: 12.5 };
+    expect(await call(false)).toMatchObject({
+      isError: false,
+      structuredContent: quote,
+      content: [{ type: "text", text: JSON.stringify(quote) }],
+    });
+    expect(await call(true)).toMatchObject({
+      isError: false,
+      structuredContent: quote,
+      content: [{ type: "text", text: "ACME costs 12.50" }],
+    });
   });
 
   test("starts a new session when a Streamable HTTP server forgets the old one (HTTP 404)", async () => {
