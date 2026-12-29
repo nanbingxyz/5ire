@@ -306,12 +306,21 @@ export async function getBase64(url: string): Promise<string> {
 }
 
 export function removeTagsExceptImg(html: string): string {
-  // 使用正则表达式移除除 <img> 以外的所有标签
-  return html.replace(/<(?!img\b)[^>]*>/gi, "");
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ["img"],
+    ALLOWED_ATTR: ["src"],
+    ALLOW_ARIA_ATTR: false,
+    ALLOW_DATA_ATTR: false,
+  });
 }
 
 export function stripHtmlTags(html: string): string {
-  return html.replace(/<[^>]*>/g, "");
+  const fragment = DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [],
+    ALLOWED_ATTR: [],
+    RETURN_DOM_FRAGMENT: true,
+  });
+  return fragment.textContent ?? "";
 }
 
 export function splitByImg(html: string, base64Only: boolean = false) {
