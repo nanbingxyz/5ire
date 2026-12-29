@@ -1,0 +1,17 @@
+{
+  "path_encoding": "components",
+  "embeddings": [
+    {
+      "model": {
+        "provider": "local",
+        "name": "potion-code-16m-v2",
+        "contentKinds": ["text", "code"],
+        "maxBatchSize": 256
+      },
+      "dimension": 256,
+      "metric": "cosine",
+      "maxInputTokens": 1024,
+      "maxImageBytes": null
+    }
+  ]
+}
