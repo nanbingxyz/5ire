@@ -7,6 +7,12 @@ jest.mock("../../src/stores/useAuthStore", () => ({
 }));
 
 jest.mock("@fluentui/react-components", () => ({}));
+jest.mock("@fluentui/react-icons", () => ({ Dismiss24Regular: () => null }));
+jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+jest.mock("hooks/useToast", () => ({
+  __esModule: true,
+  default: () => ({ notifySuccess: () => {} }),
+}));
 
 const recordedRuns: { sql: string; params: unknown[] }[] = [];
 const recordedQueries: { sql: string; params: unknown[] }[] = [];
@@ -85,7 +91,10 @@ describe("unknown remote model pricing (#444)", () => {
   test("preserves explicit zero price overrides for built-in models", async () => {
     const { default: useProviderStore } = await import("../../src/stores/useProviderStore");
     const { getBuiltInProvider } = await import("../../src/providers");
-    const openai = getBuiltInProvider("OpenAI")!;
+    const openai = getBuiltInProvider("OpenAI");
+    if (!openai) {
+      throw new Error("OpenAI built-in provider missing");
+    }
     const target = openai.chat.models[0];
     const provider: IChatProviderConfig = {
       name: "OpenAI",
@@ -174,5 +183,64 @@ describe("unknown remote model pricing (#444)", () => {
     expect(formatUsageCost(0, 1000, 0, "$", 4)).toBe("~$0");
     expect(formatUsageCost(0.002, 1000, 0, "$", 4)).toBe("~$0.0020");
     expect(formatUsageCost(0, 0, 0, "$", 3)).toBe("~$0");
+  });
+
+  test("resolves saved zero prices by model name while keeping display label for usage grouping", async () => {
+    const { default: useProviderStore } = await import("../../src/stores/useProviderStore");
+    const remote = makeRemoteProvider([
+      {
+        id: "free-model",
+        name: "free-model",
+        label: "Free alias",
+        isReady: true,
+        contextWindow: 128000,
+        inputPrice: 0,
+        outputPrice: 0,
+        capabilities: {},
+      },
+    ]);
+    useProviderStore.setState({
+      providers: [remote],
+      getAvailableProvider: () => remote,
+    });
+    const { default: useUsageStore } = await import("../../src/stores/useUsageStore");
+
+    await useUsageStore.getState().create(
+      {
+        provider: "UnoRouter",
+        model: "Free alias",
+        inputTokens: 1000,
+        outputTokens: 500,
+      },
+      "free-model",
+    );
+
+    expect(recordedRuns[0].params[2]).toBe("Free alias");
+    expect(recordedRuns[0].params[5]).toBe(0);
+    expect(recordedRuns[0].params[6]).toBe(0);
+  });
+
+  test("preserves null prices distinct from explicit zero in ModelFormDrawer helpers", async () => {
+    const { formatModelPrice, getInitialModelPrice, parseModelPrice } = await import(
+      "../../src/renderer/pages/providers/ModelFormDrawer"
+    );
+
+    expect(getInitialModelPrice(null, 0)).toBeNull();
+    expect(getInitialModelPrice(undefined, null)).toBeNull();
+    expect(getInitialModelPrice(undefined, 0)).toBe(0);
+    expect(getInitialModelPrice(0, null)).toBe(0);
+    expect(getInitialModelPrice(0.002, null)).toBe(0.002);
+
+    expect(formatModelPrice(null, "USD")).toBe("");
+    expect(formatModelPrice(0, "USD")).toBe("$0");
+    expect(formatModelPrice(0.005, "CNY")).toBe("¥0.005");
+
+    expect(parseModelPrice("")).toEqual({ valid: true, value: null });
+    expect(parseModelPrice("   ")).toEqual({ valid: true, value: null });
+    expect(parseModelPrice("$")).toEqual({ valid: true, value: null });
+    expect(parseModelPrice("$0")).toEqual({ valid: true, value: 0 });
+    expect(parseModelPrice("¥0.0025")).toEqual({ valid: true, value: 0.0025 });
+    expect(parseModelPrice("abc")).toEqual({ valid: false });
+    expect(parseModelPrice("-1")).toEqual({ valid: false });
   });
 });

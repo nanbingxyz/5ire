@@ -26,6 +26,40 @@ import { IChatModelConfig, IChatProviderConfig } from 'providers/types';
 import { useEffect, useMemo, useState } from 'react';
 import useProviderStore from 'stores/useProviderStore';
 
+export function getInitialModelPrice(
+  price: number | null | undefined,
+  defaultPrice: number | null,
+): number | null {
+  return price === undefined ? defaultPrice : price;
+}
+
+export function formatModelPrice(
+  value: number | null,
+  currency: string,
+): string {
+  if (value === null) {
+    return '';
+  }
+  return `${currency === 'USD' ? '$' : '¥'}${value}`;
+}
+
+export function parseModelPrice(
+  formattedValue: string | null | undefined,
+): { valid: true; value: number | null } | { valid: false } {
+  if (formattedValue === null || formattedValue === undefined) {
+    return { valid: true, value: null };
+  }
+  const cleaned = formattedValue.replace(/[$¥]/g, '').trim();
+  if (cleaned === '') {
+    return { valid: true, value: null };
+  }
+  const parsed = Number(cleaned);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return { valid: false };
+  }
+  return { valid: true, value: parsed };
+}
+
 /**
  * Renders a drawer form for creating or editing AI model configurations.
  * Manages form state for model properties including name, pricing, capabilities, and context settings.
@@ -58,8 +92,13 @@ export default function ModelFormDrawer({
     DEFAULT_CONTEXT_WINDOW,
   );
   const [maxTokens, setMaxTokens] = useState<number>(DEFAULT_MAX_TOKENS);
-  const [inputPrice, setInputPrice] = useState<number>(0);
-  const [outputPrice, setOutputPrice] = useState<number>(0);
+  const defaultModelPrice = provider.modelsEndpoint ? null : 0;
+  const [inputPrice, setInputPrice] = useState<number | null>(
+    defaultModelPrice,
+  );
+  const [outputPrice, setOutputPrice] = useState<number | null>(
+    defaultModelPrice,
+  );
   const [vision, setVision] = useState<boolean>(false);
   const [tools, setTools] = useState<boolean>(false);
   const [isDefault, setIsDefault] = useState<boolean>(false);
@@ -72,17 +111,8 @@ export default function ModelFormDrawer({
   }, [models, model?.name]);
 
   /**
-   * Formats a numeric price value with the appropriate currency symbol
-   * @param value - The numeric price value to format
-   * @returns The formatted price string with currency symbol
-   */
-  const formatter = (value: number) => {
-    return `${provider.currency === 'USD' ? '$' : '¥'}${value}`;
-  };
-
-  /**
-   * Parses a formatted currency string back to a numeric value
-   * @param formattedValue - The formatted currency string to parse
+   * Parses a formatted numeric string back to a numeric value
+   * @param formattedValue - The formatted string to parse
    * @returns The parsed numeric value or NaN if parsing fails
    */
   const parser = (formattedValue: string | null) => {
@@ -91,6 +121,23 @@ export default function ModelFormDrawer({
     }
 
     return parseFloat(formattedValue.replace(/[$¥]/g, ''));
+  };
+
+  const onPriceChange = (setValue: (value: number | null) => void) => {
+    return (_ev: SpinButtonChangeEvent, data: SpinButtonOnChangeData) => {
+      if (data.value !== undefined && data.value !== null) {
+        setValue(data.value);
+      } else if (data.displayValue !== undefined) {
+        const parsed = parseModelPrice(data.displayValue);
+        if (parsed.valid) {
+          setValue(parsed.value);
+        } else {
+          console.error(`Cannot parse "${data.displayValue}" as a number.`);
+        }
+      } else if (data.value === null) {
+        setValue(null);
+      }
+    };
   };
 
   /**
@@ -126,8 +173,8 @@ export default function ModelFormDrawer({
     setDescription('');
     setContextWindow(DEFAULT_CONTEXT_WINDOW);
     setMaxTokens(MAX_TOKENS);
-    setInputPrice(0);
-    setOutputPrice(0);
+    setInputPrice(defaultModelPrice);
+    setOutputPrice(defaultModelPrice);
     setVision(false);
     setTools(false);
     setIsDefault(false);
@@ -216,8 +263,10 @@ export default function ModelFormDrawer({
       setMaxTokens(model.maxTokens || DEFAULT_MAX_TOKENS);
       setIsDefault(model.isDefault || false);
       setDisabled(model.disabled || false);
-      setInputPrice(model.inputPrice || 0);
-      setOutputPrice(model.outputPrice || 0);
+      setInputPrice(getInitialModelPrice(model.inputPrice, defaultModelPrice));
+      setOutputPrice(
+        getInitialModelPrice(model.outputPrice, defaultModelPrice),
+      );
       setVision(model.capabilities?.vision?.enabled || false);
       setTools(model.capabilities?.tools?.enabled || false);
       setExtras(model.extras || {});
@@ -342,12 +391,13 @@ export default function ModelFormDrawer({
             </InfoLabel>
             <SpinButton
               value={inputPrice}
+              placeholder="—"
               min={0}
               step={0.000001}
               max={999}
               size="small"
-              displayValue={formatter(inputPrice)}
-              onChange={onSpinButtonChange(setInputPrice)}
+              displayValue={formatModelPrice(inputPrice, provider.currency)}
+              onChange={onPriceChange(setInputPrice)}
             />
           </Field>
           <Field size="small">
@@ -356,12 +406,13 @@ export default function ModelFormDrawer({
             </InfoLabel>
             <SpinButton
               value={outputPrice}
+              placeholder="—"
               min={0}
               step={0.000001}
               max={999}
               size="small"
-              displayValue={formatter(outputPrice)}
-              onChange={onSpinButtonChange(setOutputPrice)}
+              displayValue={formatModelPrice(outputPrice, provider.currency)}
+              onChange={onPriceChange(setOutputPrice)}
             />
           </Field>
         </div>

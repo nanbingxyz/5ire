@@ -519,12 +519,15 @@ ${prompt}
               })),
             ),
           });
-          useUsageStore.getState().create({
-            provider: providerCtx.name,
-            model: modelCtx.label,
-            inputTokens,
-            outputTokens,
-          });
+          useUsageStore.getState().create(
+            {
+              provider: providerCtx.name,
+              model: modelCtx.label,
+              inputTokens,
+              outputTokens,
+            },
+            modelCtx.name,
+          );
         }
         updateStates($chatId, { loading: false, runningTool: null });
       };

@@ -8,7 +8,7 @@ import useProviderStore from './useProviderStore';
 const debug = Debug('5ire:stores:useUsageStore');
 
 export interface IUsageStore {
-  create: (usage: Partial<IUsage>) => Promise<IUsage>;
+  create: (usage: Partial<IUsage>, modelName?: string) => Promise<IUsage>;
   statistics: (
     startDateUnix: number,
     endDateUnix: number,
@@ -27,12 +27,13 @@ const getModelPrice = (
 };
 
 const useUsageStore = create<IUsageStore>(() => ({
-  create: async (usage: Partial<IUsage>) => {
+  create: async (usage: Partial<IUsage>, modelName?: string) => {
     const $usage = {
       ...usage,
       id: typeid('usg').toString(),
       createdAt: date2unix(new Date()),
     } as IUsage;
+    const priceModelName = modelName || $usage.model;
     debug('Create a usage ', $usage);
     const ok = await window.electron.db.run(
       `INSERT INTO usages (id, provider,model, inputTokens, outputTokens, inputPrice, outputPrice,createdAt)
@@ -43,8 +44,8 @@ const useUsageStore = create<IUsageStore>(() => ({
         $usage.model,
         $usage.inputTokens,
         $usage.outputTokens,
-        getModelPrice($usage.provider, $usage.model, 'input'),
-        getModelPrice($usage.provider, $usage.model, 'output'),
+        getModelPrice($usage.provider, priceModelName, 'input'),
+        getModelPrice($usage.provider, priceModelName, 'output'),
         $usage.createdAt,
       ],
     );
