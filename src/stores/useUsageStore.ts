@@ -8,7 +8,7 @@ import useProviderStore from './useProviderStore';
 const debug = Debug('5ire:stores:useUsageStore');
 
 export interface IUsageStore {
-  create: (usage: Partial<IUsage>) => Promise<IUsage>;
+  create: (usage: Partial<IUsage>, modelName?: string) => Promise<IUsage>;
   statistics: (
     startDateUnix: number,
     endDateUnix: number,
@@ -27,12 +27,13 @@ const getModelPrice = (
 };
 
 const useUsageStore = create<IUsageStore>(() => ({
-  create: async (usage: Partial<IUsage>) => {
+  create: async (usage: Partial<IUsage>, modelName?: string) => {
     const $usage = {
       ...usage,
       id: typeid('usg').toString(),
       createdAt: date2unix(new Date()),
     } as IUsage;
+    const priceModelName = modelName || $usage.model;
     debug('Create a usage ', $usage);
     const ok = await window.electron.db.run(
       `INSERT INTO usages (id, provider,model, inputTokens, outputTokens, inputPrice, outputPrice,createdAt)
@@ -43,8 +44,8 @@ const useUsageStore = create<IUsageStore>(() => ({
         $usage.model,
         $usage.inputTokens,
         $usage.outputTokens,
-        getModelPrice($usage.provider, $usage.model, 'input'),
-        getModelPrice($usage.provider, $usage.model, 'output'),
+        getModelPrice($usage.provider, priceModelName, 'input'),
+        getModelPrice($usage.provider, priceModelName, 'output'),
         $usage.createdAt,
       ],
     );
@@ -61,8 +62,10 @@ const useUsageStore = create<IUsageStore>(() => ({
       model,
       sum(inputTokens) inputTokens,
       sum(outputTokens) outputTokens,
-      round(sum(inputTokens * inputPrice / 1000), 4) AS inputCost,
-      round(sum(outputTokens * outputPrice / 1000), 4) AS outputCost
+      round(sum(CASE WHEN inputPrice IS NULL THEN 0 ELSE inputTokens * inputPrice / 1000 END), 4) AS inputCost,
+      round(sum(CASE WHEN outputPrice IS NULL THEN 0 ELSE outputTokens * outputPrice / 1000 END), 4) AS outputCost,
+      sum(CASE WHEN inputPrice IS NULL THEN inputTokens ELSE 0 END) AS unpricedInputTokens,
+      sum(CASE WHEN outputPrice IS NULL THEN outputTokens ELSE 0 END) AS unpricedOutputTokens
     FROM
       usages
     WHERE

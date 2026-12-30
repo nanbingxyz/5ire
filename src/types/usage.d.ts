@@ -4,8 +4,8 @@ export interface IUsage {
   model: string;
   inputTokens: number;
   outputTokens: number;
-  inputPrice: number;
-  outputPrice: number;
+  inputPrice: number | null;
+  outputPrice: number | null;
   createdAt: number;
 }
 
@@ -16,4 +16,6 @@ export interface IUsageStatistics {
   outputTokens: number;
   inputCost: number;
   outputCost: number;
+  unpricedInputTokens: number;
+  unpricedOutputTokens: number;
 }
