@@ -24,17 +24,37 @@ type modelCell = {
 
 type inputUsageCell = {
   tokens: number;
+  rawTokens: number;
+  unpricedTokens: number;
   cost: number;
 };
 
 type outputUsageCell = {
   tokens: number;
+  rawTokens: number;
+  unpricedTokens: number;
   cost: number;
 };
 
 type totalCell = {
+  rawTokens: number;
+  unpricedTokens: number;
   cost: number;
 };
+
+export function formatUsageCost(
+  cost: number,
+  tokens: number,
+  unpricedTokens: number,
+  currencySymbol: string,
+  decimals: number,
+): string {
+  if (tokens > 0 && unpricedTokens >= tokens) {
+    return '—';
+  }
+  const formatted = `~${currencySymbol}${cost ? cost.toFixed(decimals) : 0}`;
+  return unpricedTokens > 0 ? `${formatted}+` : formatted;
+}
 
 type Item = {
   model: modelCell;
@@ -84,8 +104,13 @@ export default function Grid({
             <span className="latin">{item.inputUsage.tokens.toFixed(2)}K</span>
             <span className="text-slate-400">&nbsp;/&nbsp;</span>
             <span className="latin">
-              ~{currencySymbol}
-              {item.inputUsage.cost ? item.inputUsage.cost.toFixed(4) : 0}
+              {formatUsageCost(
+                item.inputUsage.cost,
+                item.inputUsage.rawTokens,
+                item.inputUsage.unpricedTokens,
+                currencySymbol,
+                4,
+              )}
             </span>
           </TableCellLayout>
         );
@@ -102,8 +127,13 @@ export default function Grid({
             <span className="latin">{item.outputUsage.tokens.toFixed(2)}K</span>
             <span className="text-slate-400">&nbsp;/&nbsp;</span>
             <span className="latin">
-              ~{currencySymbol}
-              {item.outputUsage.cost ? item.outputUsage.cost.toFixed(4) : 0}
+              {formatUsageCost(
+                item.outputUsage.cost,
+                item.outputUsage.rawTokens,
+                item.outputUsage.unpricedTokens,
+                currencySymbol,
+                4,
+              )}
             </span>
           </TableCellLayout>
         );
@@ -121,8 +151,13 @@ export default function Grid({
         return (
           <TableCellLayout>
             <span className="number">
-              ~{currencySymbol}
-              {item.total.cost ? item.total.cost.toFixed(3) : 0}
+              {formatUsageCost(
+                item.total.cost,
+                item.total.rawTokens,
+                item.total.unpricedTokens,
+                currencySymbol,
+                3,
+              )}
             </span>
           </TableCellLayout>
         );
@@ -135,17 +170,25 @@ export default function Grid({
 
   const items = useMemo(() => {
     const $items = statistics.map((statistic: IUsageStatistics) => {
+      const unpricedInputTokens = statistic.unpricedInputTokens || 0;
+      const unpricedOutputTokens = statistic.unpricedOutputTokens || 0;
       return {
         model: { value: statistic.model },
         inputUsage: {
           tokens: Math.round((statistic.inputTokens / 1000) * 100) / 100,
+          rawTokens: statistic.inputTokens,
+          unpricedTokens: unpricedInputTokens,
           cost: statistic.inputCost,
         },
         outputUsage: {
           tokens: Math.round((statistic.outputTokens / 1000) * 100) / 100,
+          rawTokens: statistic.outputTokens,
+          unpricedTokens: unpricedOutputTokens,
           cost: statistic.outputCost,
         },
         total: {
+          rawTokens: statistic.inputTokens + statistic.outputTokens,
+          unpricedTokens: unpricedInputTokens + unpricedOutputTokens,
           cost:
             Math.round((statistic.inputCost + statistic.outputCost) * 1000) /
             1000,
@@ -153,11 +196,17 @@ export default function Grid({
       };
     });
     const totalItem = $items.reduce(
-      (acc: any, cur: any) => {
+      (acc: Item, cur: Item) => {
         acc.inputUsage.tokens += cur.inputUsage.tokens;
+        acc.inputUsage.rawTokens += cur.inputUsage.rawTokens;
+        acc.inputUsage.unpricedTokens += cur.inputUsage.unpricedTokens;
         acc.inputUsage.cost += cur.inputUsage.cost;
         acc.outputUsage.tokens += cur.outputUsage.tokens;
+        acc.outputUsage.rawTokens += cur.outputUsage.rawTokens;
+        acc.outputUsage.unpricedTokens += cur.outputUsage.unpricedTokens;
         acc.outputUsage.cost += cur.outputUsage.cost;
+        acc.total.rawTokens += cur.total.rawTokens;
+        acc.total.unpricedTokens += cur.total.unpricedTokens;
         acc.total.cost += cur.total.cost;
         return acc;
       },
@@ -165,13 +214,19 @@ export default function Grid({
         model: { value: t('Common.Total') },
         inputUsage: {
           tokens: 0,
+          rawTokens: 0,
+          unpricedTokens: 0,
           cost: 0,
         },
         outputUsage: {
           tokens: 0,
+          rawTokens: 0,
+          unpricedTokens: 0,
           cost: 0,
         },
         total: {
+          rawTokens: 0,
+          unpricedTokens: 0,
           cost: 0,
         },
       },

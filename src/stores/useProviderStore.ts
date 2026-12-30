@@ -99,8 +99,8 @@ const mergeRemoteModel = (
     capabilities: customModel?.capabilities || {},
     maxTokens: customModel?.maxTokens || MAX_TOKENS,
     defaultMaxTokens: customModel?.defaultMaxTokens || DEFAULT_MAX_TOKENS,
-    inputPrice: customModel?.inputPrice || 0,
-    outputPrice: customModel?.outputPrice || 0,
+    inputPrice: customModel?.inputPrice ?? null,
+    outputPrice: customModel?.outputPrice ?? null,
     description: customModel?.description || '',
     isFromApi: true,
     isBuiltIn: true, // remote models are always built-in
@@ -140,8 +140,8 @@ const getMergedLocalModels = (provider: IChatProviderConfig) => {
         maxTokens: customModel?.maxTokens || model.maxTokens,
         defaultMaxTokens:
           customModel?.defaultMaxTokens || model.defaultMaxTokens,
-        inputPrice: customModel?.inputPrice || model.inputPrice,
-        outputPrice: customModel?.outputPrice || model.outputPrice,
+        inputPrice: customModel?.inputPrice ?? model.inputPrice,
+        outputPrice: customModel?.outputPrice ?? model.outputPrice,
         description: customModel?.description || model.description || null,
         isDefault: customModel?.isDefault,
         isBuiltIn: true,

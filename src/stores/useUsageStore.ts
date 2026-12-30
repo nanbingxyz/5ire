@@ -61,8 +61,10 @@ const useUsageStore = create<IUsageStore>(() => ({
       model,
       sum(inputTokens) inputTokens,
       sum(outputTokens) outputTokens,
-      round(sum(inputTokens * inputPrice / 1000), 4) AS inputCost,
-      round(sum(outputTokens * outputPrice / 1000), 4) AS outputCost
+      round(sum(CASE WHEN inputPrice IS NULL THEN 0 ELSE inputTokens * inputPrice / 1000 END), 4) AS inputCost,
+      round(sum(CASE WHEN outputPrice IS NULL THEN 0 ELSE outputTokens * outputPrice / 1000 END), 4) AS outputCost,
+      sum(CASE WHEN inputPrice IS NULL THEN inputTokens ELSE 0 END) AS unpricedInputTokens,
+      sum(CASE WHEN outputPrice IS NULL THEN outputTokens ELSE 0 END) AS unpricedOutputTokens
     FROM
       usages
     WHERE

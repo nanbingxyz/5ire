@@ -145,8 +145,8 @@ export interface IChatModelConfig {
   isPremium?: boolean;
   isReady: boolean;
   isFromApi?: boolean;
-  inputPrice: number;
-  outputPrice: number;
+  inputPrice: number | null;
+  outputPrice: number | null;
   capabilities: {
     json?: { enabled: boolean };
     tools?: { enabled: boolean };
