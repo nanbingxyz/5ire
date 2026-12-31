@@ -20,6 +20,7 @@ import ToolStatusIndicator from 'renderer/components/ToolStatusIndicator';
 import { captureException } from 'renderer/logging';
 import useChatStore from 'stores/useChatStore';
 import useProviderStore from 'stores/useProviderStore';
+import { currentProviderName } from 'providers/renamed';
 
 const MAX_MODELS = 15;
 
@@ -130,7 +131,10 @@ export default function ModelCtrl({
   }, [curProvider?.name]);
 
   useEffect(() => {
-    if (chat.provider !== '' && curProvider?.name !== chat.provider) {
+    if (
+      chat.provider !== '' &&
+      curProvider?.name !== currentProviderName(chat.provider)
+    ) {
       return;
     }
     const shouldTriggerChange =
