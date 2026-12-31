@@ -61,4 +61,11 @@ describe("renamed provider settings", () => {
     expect(disk.providers.map((p: Saved) => p.name)).toEqual(["MartLLM"]);
     expect(state.getAvailableProvider("UberLLM").apiKey).toBe("edited");
   });
+
+  test("a custom provider can not take the retired name UberLLM", () => {
+    const state = start();
+    expect(state.isProviderDuplicated("UberLLM")).toBe(true);
+    expect(state.isProviderDuplicated("MartLLM")).toBe(true);
+    expect(state.isProviderDuplicated("My Provider")).toBe(false);
+  });
 });

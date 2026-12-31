@@ -410,7 +410,13 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
   },
   isProviderDuplicated: (providerName: string) => {
     const { providers } = get();
-    return providers.map((provider) => provider.name).includes(providerName);
+    const names = providers.map((provider) => provider.name);
+    // A retired built-in name (UberLLM) is taken too: a custom provider saved
+    // under it would be renamed onto, or dropped for, the built-in at start.
+    return (
+      names.includes(providerName) ||
+      names.includes(currentProviderName(providerName))
+    );
   },
   getAvailableProviders: ({
     withDisabled,
