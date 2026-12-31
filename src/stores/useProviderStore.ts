@@ -198,11 +198,26 @@ const migrateSettings = () => {
 };
 migrateSettings();
 
+// Saved providers with a renamed built-in's old name get the new name, so
+// every read and write below finds the same entry.
+const getSavedProviders = (): IChatProviderConfig[] =>
+  renameSavedProviders(window.electron.store.get('providers') || []);
+
+// Saves the rename once at start, so the stored list never keeps an old name.
+const migrateRenamedProviders = () => {
+  const saved = window.electron.store.get('providers') || [];
+  const renamed = renameSavedProviders(saved);
+  if (JSON.stringify(renamed) !== JSON.stringify(saved)) {
+    window.electron.store.set('providers', renamed);
+  }
+};
+migrateRenamedProviders();
+
 const mergeProviders = (
   custom?: IChatProviderConfig[],
 ): IChatProviderConfig[] => {
   const customProviders = keyBy(
-    renameSavedProviders(custom || window.electron.store.get('providers') || []),
+    custom ? renameSavedProviders(custom) : getSavedProviders(),
     'name',
   );
   const builtInProviders = keyBy(getBuiltInProviders(), 'name');
@@ -302,8 +317,9 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
   },
   overwrite: (providers: IChatProviderConfig[]) => {
     const { provider } = get();
-    window.electron.store.set('providers', providers);
-    const mergedProviders = mergeProviders(providers);
+    const saved = renameSavedProviders(providers);
+    window.electron.store.set('providers', saved);
+    const mergedProviders = mergeProviders(saved);
     set({ providers: mergedProviders });
     if (provider) {
       const newProvider = mergedProviders.find((p) => p.name === provider.name);
@@ -327,7 +343,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
       models: [],
       disabled: false,
     } as Partial<IChatProviderConfig>;
-    const customProviders = window.electron.store.get('providers') || [];
+    const customProviders = getSavedProviders();
     const newCustomProviders = (
       [...customProviders, newProvider] as IChatProviderConfig[]
     ).sort(sortByName);
@@ -338,9 +354,10 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
       providers: newProviders,
     });
   },
-  updateProvider: (name: string, provider: Partial<IChatProviderConfig>) => {
+  updateProvider: (savedName: string, provider: Partial<IChatProviderConfig>) => {
+    const name = currentProviderName(savedName);
     const { clearModelsCache } = get();
-    const customProviders = window.electron.store.get('providers') || [];
+    const customProviders = getSavedProviders();
     let found = false;
     const newProvider = omit(provider, ['isBuiltIn', 'isReady', 'isPremium']);
     const updatedProviders = customProviders.map(
@@ -375,8 +392,9 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
       });
     }
   },
-  deleteProvider: (providerName: string) => {
-    const customProviders = window.electron.store.get('providers');
+  deleteProvider: (savedName: string) => {
+    const providerName = currentProviderName(savedName);
+    const customProviders = getSavedProviders();
     const updatedProviders = customProviders.filter(
       (providerItem: IChatProviderConfig) => {
         return providerItem.name !== providerName;
@@ -409,7 +427,6 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
     const { getAvailableProviders } = get();
     const providers = getAvailableProviders();
     return (
-      find(providers, { name: providerName }) ||
       find(providers, { name: currentProviderName(providerName) }) ||
       find(providers, { isDefault: true }) ||
       providers[0]
@@ -551,7 +568,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
   createModel: (model: IChatModelConfig) => {
     const { provider, updateProvider } = get();
     if (!provider) return;
-    const customProviders = window.electron.store.get('providers');
+    const customProviders = getSavedProviders();
     const customProvider = customProviders.find(
       (p: IChatProviderConfig) => p.name === provider.name,
     ) || {
@@ -569,7 +586,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
   updateModel: (model: Partial<IChatModelConfig> & { id: string }) => {
     const { provider, updateProvider } = get();
     if (!provider) return;
-    const customProviders = window.electron.store.get('providers') || [];
+    const customProviders = getSavedProviders();
     const customProvider = customProviders.find(
       (p: IChatProviderConfig) => p.name === provider.name,
     ) || {
@@ -601,7 +618,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
   deleteModel: (modelId: string) => {
     const { provider, updateProvider } = get();
     if (!provider) return;
-    const customProviders = window.electron.store.get('providers');
+    const customProviders = getSavedProviders();
     const customProvider = customProviders.find(
       (p: IChatProviderConfig) => p.name === provider.name,
     ) || {

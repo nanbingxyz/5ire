@@ -17,11 +17,11 @@ describe("renamed providers", () => {
     ]);
   });
 
-  test("an already saved MartLLM provider is not overwritten", () => {
+  test("an already saved MartLLM provider wins and the old entry is dropped", () => {
     const saved = [
       { name: "UberLLM", apiKey: "old" },
       { name: "MartLLM", apiKey: "new" },
     ];
-    expect(renameSavedProviders(saved)).toEqual(saved);
+    expect(renameSavedProviders(saved)).toEqual([{ name: "MartLLM", apiKey: "new" }]);
   });
 });

@@ -8,12 +8,12 @@ export function currentProviderName(name: string): string {
   return RENAMED_PROVIDERS[name] || name;
 }
 
-// Gives a saved provider its new name, unless a provider with the new name is
-// already saved (then the saved one under the new name wins).
+// Gives a saved provider its new name. When a provider with the new name is
+// already saved, that one wins and the old entry is dropped, so there is only
+// ever one saved entry to read and to write.
 export function renameSavedProviders<T extends { name: string }>(saved: T[]): T[] {
   const names = new Set(saved.map((p) => p.name));
-  return saved.map((p) => {
-    const name = RENAMED_PROVIDERS[p.name];
-    return name && !names.has(name) ? { ...p, name } : p;
-  });
+  return saved
+    .filter((p) => !(RENAMED_PROVIDERS[p.name] && names.has(RENAMED_PROVIDERS[p.name])))
+    .map((p) => (RENAMED_PROVIDERS[p.name] ? { ...p, name: RENAMED_PROVIDERS[p.name] } : p));
 }
