@@ -51,9 +51,6 @@
       "electron-log": "<rootDir>/test/mocks/electron-log.js",
       "env.js": "<rootDir>/node_modules/@xenova/transformers/src/env.test.js"
     },
-    "setupFiles": [
-      "./.erb/scripts/check-build-exists.ts"
-    ],
     "testEnvironment": "node",
     "testEnvironmentOptions": {
       "url": "http://localhost/"
@@ -118,8 +115,8 @@
     "markdown-it-emoji": "^3.0.0",
     "markdown-it-mathjax3": "^4.3.2",
     "markdown-it-texmath": "^1.0.0",
-    "mermaid": "^13.0.0",
     "memoizee": "^0.4.17",
+    "mermaid": "^13.0.0",
     "mitt": "^3.0.1",
     "mousetrap": "^1.6.5",
     "msgpackr": "^1.11.5",
@@ -207,5 +204,8 @@
       "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true",
       "biome format --write --no-errors-on-unmatched --files-ignore-unknown=true"
     ]
+  },
+  "optionalDependencies": {
+    "longmemory": "^2.1.6"
   }
 }

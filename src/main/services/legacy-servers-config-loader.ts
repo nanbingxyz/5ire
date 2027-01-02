@@ -5,7 +5,7 @@ import { Container } from "@/main/internal/container";
 import { Logger } from "@/main/services/logger";
 
 const LegacyServersConfigSchema = z.object({
-  mcpServers: z.record(z.unknown()),
+  mcpServers: z.record(z.string(), z.unknown()),
 });
 
 const LegacyServerConfigSchema = z
@@ -15,9 +15,9 @@ const LegacyServerConfigSchema = z
     command: z.string().optional(),
     url: z.string().optional(),
     args: z.array(z.string()).optional(),
-    env: z.record(z.string()).optional(),
+    env: z.record(z.string(), z.string()).optional(),
     isActive: z.boolean().optional(),
-    headers: z.record(z.string()).optional(),
+    headers: z.record(z.string(), z.string()).optional(),
     approvalPolicy: z.union([z.literal("never"), z.literal("always"), z.literal("once")]).optional(),
   })
   .refine((config) => {

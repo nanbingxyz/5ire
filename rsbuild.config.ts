@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type EnvironmentConfig, type RsbuildConfig } from "@rsbuild/core";
 import { pluginReact } from "@rsbuild/plugin-react";
@@ -53,6 +54,23 @@ export default defineConfig(async ({ command }): Promise<RsbuildConfig> => {
     ];
 
     const externals: string[] = ["better-sqlite3", "@electric-sql/pglite", "sharp"];
+
+    const longMemoryInstalled = existsSync(resolve(__dirname, "node_modules/longmemory/package.json"));
+    const longMemoryRequested = ["1", "true", "yes", "on"].includes(
+      (process.env.LONGMEMORY_ENABLED || "").trim().toLowerCase(),
+    );
+
+    if (longMemoryInstalled) {
+      externals.push("longmemory");
+    } else if (longMemoryRequested) {
+      throw new Error(
+        "LONGMEMORY_ENABLED is set but the optional 'longmemory' dependency is not installed. Run `npm install longmemory` before building.",
+      );
+    } else {
+      console.warn(
+        "[rsbuild] Optional 'longmemory' dependency is not installed; LongMemory integration will be unavailable in this build.",
+      );
+    }
 
     if (process.platform === "win32") {
       externals.push(`@lancedb/lancedb-win32-${process.arch}-msvc`);

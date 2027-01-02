@@ -12,6 +12,15 @@ import { captureException } from "../renderer/logging";
 
 const debug = Debug("5ire:stores:useChatStore");
 
+const rememberWithLongMemory = (text: string | null | undefined) => {
+  if (!text || !text.trim()) {
+    return;
+  }
+  window.bridge.longmemory.ingest({ text }).catch((error) => {
+    debug("Failed to ingest LongMemory entry", error);
+  });
+};
+
 const defaultTempStage = {
   provider: "",
   model: "",
@@ -554,6 +563,7 @@ const useChatStore = create<IChatStore>((set, get) => ({
     set((state) => ({
       messages: [...state.messages, msg],
     }));
+    rememberWithLongMemory(msg.prompt);
     return msg;
   },
   appendReply: (msgId: string, reply: string, reasoning: string) => {
@@ -643,6 +653,7 @@ const useChatStore = create<IChatStore>((set, get) => ({
         }),
       );
       debug("Update message ", JSON.stringify(msg));
+      rememberWithLongMemory(msg.reply);
       return true;
     }
     return false;

@@ -10,6 +10,7 @@ import type { DownloaderBridge } from "@/main/bridge/downloader-bridge";
 import type { EmbedderBridge } from "@/main/bridge/embedder-bridge";
 import type { EncryptorBridge } from "@/main/bridge/encryptor-bridge";
 import type { LegacyDataMigratorBridge } from "@/main/bridge/legacy-data-migrator-bridge";
+import type { LongMemoryBridge } from "@/main/bridge/longmemory-bridge";
 import type { MCPConnectionsManagerBridge } from "@/main/bridge/mcp-connections-manager-bridge";
 import type { MCPServersManagerBridge } from "@/main/bridge/mcp-servers-manager-bridge";
 import type { PromptManagerBridge } from "@/main/bridge/prompt-manager-bridge";
@@ -83,6 +84,10 @@ const BRIDGE = {
   }),
   legacyDataMigrator: connector.connect<LegacyDataMigratorBridge>("legacy-data-migrator", {
     createStateStream: "stream",
+  }),
+  longmemory: connector.connect<LongMemoryBridge>("longmemory", {
+    ingest: "async",
+    recall: "async",
   }),
   deepLinkHandler: connector.connect<DeepLinkHandlerBridge>("deep-link-handler", {
     createUnhandledDeepLinksStateStream: "stream",
