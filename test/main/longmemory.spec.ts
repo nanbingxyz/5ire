@@ -1,9 +1,23 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { LongMemoryProvider, resolveLongMemoryConfig } from "../../src/providers/LongMemory";
+
+const resolveNodeExecutable = () => {
+  const electronDirectory = resolve(__dirname, "../../node_modules/electron");
+
+  try {
+    const executable = readFileSync(join(electronDirectory, "path.txt"), "utf8").trim();
+    return {
+      executable: join(electronDirectory, "dist", executable),
+      env: { ELECTRON_RUN_AS_NODE: "1" },
+    };
+  } catch {
+    return { executable: process.execPath, env: {} };
+  }
+};
 
 describe("LongMemory provider", () => {
   let folder: string;
@@ -122,9 +136,11 @@ main().catch((error) => {
       "utf8",
     );
 
-    const output = execFileSync(process.execPath, ["--import", "tsx", scriptPath], {
+    const { executable, env } = resolveNodeExecutable();
+    const output = execFileSync(executable, ["--import", "tsx", scriptPath], {
       cwd: process.cwd(),
       encoding: "utf8",
+      env: { ...process.env, ...env },
     });
 
     expect(output).toContain("persisted");

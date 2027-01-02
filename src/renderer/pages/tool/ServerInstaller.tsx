@@ -31,14 +31,14 @@ const ServerTemplateBaseSchema = z.object({
 const LocalServerTemplateSchema = ServerTemplateBaseSchema.extend({
   command: z.string(),
   args: z.string().array().nullish(),
-  env: z.record(z.string()).nullish(),
+  env: z.record(z.string(), z.string()).nullish(),
   // This field is used only for schema discrimination and should not be present in the validated data
   __type__: z.literal("local").default("local"),
 });
 
 const RemoteServerTemplateSchema = ServerTemplateBaseSchema.extend({
   url: z.string().url(),
-  headers: z.record(z.string()).nullish(),
+  headers: z.record(z.string(), z.string()).nullish(),
   // This field is used only for schema discrimination and should not be present in the validated data
   __type__: z.literal("remote").default("remote"),
 });

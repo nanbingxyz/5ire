@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { ensureDirSync } from "fs-extra";
 import { Environment } from "@/main/environment";
 import { Container } from "@/main/internal/container";
@@ -22,11 +22,10 @@ export class LongMemory {
   #environment = Container.inject(Environment);
   #logger = Container.inject(Logger).scope("LongMemory");
   #provider: LongMemoryProvider;
+  #storageReady = false;
 
   constructor() {
     const folder = join(this.#environment.userDataFolder, "LongMemory");
-
-    ensureDirSync(folder);
 
     this.#provider = createLongMemoryProvider({
       db_path: process.env.LONGMEMORY_DB_PATH || join(folder, "longmemory.db"),
@@ -37,12 +36,22 @@ export class LongMemory {
     return this.#provider.enabled;
   }
 
+  #ensureStorage() {
+    if (this.#storageReady) {
+      return;
+    }
+
+    ensureDirSync(dirname(this.#provider.config.db_path));
+    this.#storageReady = true;
+  }
+
   async ingest(entry: LongMemoryIngest) {
     if (!this.enabled) {
       return null;
     }
 
     try {
+      this.#ensureStorage();
       return await this.#provider.ingest(entry);
     } catch (error) {
       this.#logger.error("Failed to ingest LongMemory entry:", error);
@@ -56,6 +65,7 @@ export class LongMemory {
     }
 
     try {
+      this.#ensureStorage();
       return await this.#provider.recall(input);
     } catch (error) {
       this.#logger.error("Failed to recall LongMemory entry:", error);
