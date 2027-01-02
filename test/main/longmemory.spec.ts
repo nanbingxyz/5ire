@@ -19,6 +19,29 @@ describe("LongMemory provider", () => {
   });
 
   it("stays disabled by default", async () => {
+    const previous = process.env.LONGMEMORY_ENABLED;
+    delete process.env.LONGMEMORY_ENABLED;
+
+    try {
+      const provider = new LongMemoryProvider({
+        db_path: dbPath,
+        tenant_id: "acme",
+        user_id: "alice",
+      });
+
+      await expect(provider.ingest({ text: "I prefer TypeScript" })).resolves.toBeNull();
+      await expect(provider.recall({ text: "What language?", mode: "strict" })).resolves.toBeNull();
+      await provider.close();
+    } finally {
+      if (previous === undefined) {
+        delete process.env.LONGMEMORY_ENABLED;
+      } else {
+        process.env.LONGMEMORY_ENABLED = previous;
+      }
+    }
+  });
+
+  it("can be explicitly disabled", async () => {
     const provider = new LongMemoryProvider({
       enabled: false,
       db_path: dbPath,

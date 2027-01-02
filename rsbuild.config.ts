@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type EnvironmentConfig, type RsbuildConfig } from "@rsbuild/core";
 import { pluginReact } from "@rsbuild/plugin-react";
@@ -53,6 +54,10 @@ export default defineConfig(async ({ command }): Promise<RsbuildConfig> => {
     ];
 
     const externals: string[] = ["better-sqlite3", "@electric-sql/pglite", "sharp"];
+
+    if (existsSync(resolve(__dirname, "node_modules/longmemory/package.json"))) {
+      externals.push("longmemory");
+    }
 
     if (process.platform === "win32") {
       externals.push(`@lancedb/lancedb-win32-${process.arch}-msvc`);

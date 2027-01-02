@@ -166,15 +166,6 @@ export class LongMemoryProvider {
   }
 }
 
-let defaultProvider: LongMemoryProvider | null = null;
-
-export function getLongMemoryProvider() {
-  if (!defaultProvider) {
-    defaultProvider = new LongMemoryProvider();
-  }
-  return defaultProvider;
-}
-
 export function createLongMemoryProvider(options: LongMemoryOptions = {}) {
   return new LongMemoryProvider(options);
 }

@@ -34,6 +34,7 @@ import { DownloaderBridge } from "@/main/bridge/downloader-bridge";
 import { EmbedderBridge } from "@/main/bridge/embedder-bridge";
 import { EncryptorBridge } from "@/main/bridge/encryptor-bridge";
 import { LegacyDataMigratorBridge } from "@/main/bridge/legacy-data-migrator-bridge";
+import { LongMemoryBridge } from "@/main/bridge/longmemory-bridge";
 import { MCPConnectionsManagerBridge } from "@/main/bridge/mcp-connections-manager-bridge";
 import { MCPServersManagerBridge } from "@/main/bridge/mcp-servers-manager-bridge";
 import { PromptManagerBridge } from "@/main/bridge/prompt-manager-bridge";
@@ -54,6 +55,7 @@ import { LegacyDataMigrator } from "@/main/services/legacy-data-migrator";
 import { LegacyServersConfigLoader } from "@/main/services/legacy-servers-config-loader";
 import { LegacyVectorDatabaseLoader } from "@/main/services/legacy-vector-database-loader";
 import { Logger } from "@/main/services/logger";
+import { LongMemory } from "@/main/services/longmemory";
 import { MCPCompletionHandler } from "@/main/services/mcp-completion-handler";
 import { MCPConnectionsManager } from "@/main/services/mcp-connections-manager";
 import { MCPContentConverter } from "@/main/services/mcp-content-converter";
@@ -132,6 +134,8 @@ Container.singleton(EmbedderBridge, () => new EmbedderBridge());
 Container.singleton(Database, () => new Database());
 Container.singleton(LegacyDataMigrator, () => new LegacyDataMigrator());
 Container.singleton(LegacyDataMigratorBridge, () => new LegacyDataMigratorBridge());
+Container.singleton(LongMemory, () => new LongMemory());
+Container.singleton(LongMemoryBridge, () => new LongMemoryBridge());
 Container.singleton(LegacyVectorDatabaseLoader, () => new LegacyVectorDatabaseLoader());
 Container.singleton(LegacyServersConfigLoader, () => new LegacyServersConfigLoader());
 Container.singleton(DocumentManager, () => new DocumentManager());
@@ -306,6 +310,7 @@ if (!gotTheLock) {
       Container.inject(DocumentManagerBridge).expose(ipcMain);
       Container.inject(DocumentEmbedderBridge).expose(ipcMain);
       Container.inject(LegacyDataMigratorBridge).expose(ipcMain);
+      Container.inject(LongMemoryBridge).expose(ipcMain);
       Container.inject(PromptManagerBridge).expose(ipcMain);
       Container.inject(MCPConnectionsManagerBridge).expose(ipcMain);
       Container.inject(MCPServersManagerBridge).expose(ipcMain);
@@ -378,6 +383,11 @@ if (!gotTheLock) {
           await mcp.close();
         } catch (error) {
           logger.error("Failed to close MCP:", error);
+        }
+        try {
+          await Container.inject(LongMemory).close();
+        } catch (error) {
+          logger.error("Failed to close LongMemory:", error);
         }
         process.stdin.destroy();
       });

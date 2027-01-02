@@ -4,7 +4,6 @@ import { produce } from "immer";
 import type { IChat, IChatFolder, IChatMessage, IPrompt, IStage } from "intellichat/types";
 import { isValidTemperature } from "intellichat/validators";
 import { isNil, isNull, isNumber, isPlainObject, isString, isUndefined, pick } from "lodash";
-import { getLongMemoryProvider } from "providers/LongMemory";
 import { typeid } from "typeid-js";
 import { date2unix } from "utils/util";
 import { isBlank, isNotBlank } from "utils/validators";
@@ -17,11 +16,7 @@ const rememberWithLongMemory = (text: string | null | undefined) => {
   if (!text || !text.trim()) {
     return;
   }
-  const provider = getLongMemoryProvider();
-  if (!provider.enabled) {
-    return;
-  }
-  provider.ingest({ text }).catch((error) => {
+  window.bridge.longmemory.ingest({ text }).catch((error) => {
     debug("Failed to ingest LongMemory entry", error);
   });
 };
