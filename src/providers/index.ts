@@ -4,6 +4,7 @@ import AtlasCloud from "./AtlasCloud";
 import Azure from "./Azure";
 import Baidu from "./Baidu";
 import Brocoding from "./Brocoding";
+import NexRoute from "./NexRoute";
 import DeepSeek from "./DeepSeek";
 import Doubao from "./Doubao";
 import Fire from "./Fire";
@@ -51,6 +52,7 @@ export const providers: { [key: string]: IServiceProvider } = {
   Straitly,
   WorldRouter,
   Brocoding,
+  NexRoute,
 };
 
 export function getBuiltInProvider(providerName: ProviderType): IServiceProvider {

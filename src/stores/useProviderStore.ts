@@ -495,6 +495,7 @@ const useProviderStore = create<IProviderStore>((set, get) => ({
             url: `${provider.apiBase}${provider.modelsEndpoint}`,
             method: 'GET',
             headers,
+            proxy: provider.proxy,
             requestId,
           });
           options?.signal?.throwIfAborted();
