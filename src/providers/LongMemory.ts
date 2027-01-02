@@ -17,6 +17,14 @@
  * Only the verified SDK surface is used: `createMemory`, `ingest`, `recall`,
  * `close` and the option keys `store`, `db_path`, `tenant_id`, `user_id`,
  * `text`, `mode`, `user_id`.
+ *
+ * Deletion caveat: deleting a chat or message in 5ire only removes the local
+ * `chats`/`messages` rows. longmemory@2.1.6 exposes no verified delete API, so
+ * the text previously ingested for that chat or message stays in the SQLite
+ * database and can still be returned by `recall`. To erase stored memories,
+ * disable LongMemory (`LONGMEMORY_ENABLED=false`) and remove the database file
+ * at `db_path` (by default the app user data folder's
+ * `LongMemory/longmemory.db`, or `LONGMEMORY_DB_PATH` when set).
  */
 
 export type LongMemoryStore = "sqlite";

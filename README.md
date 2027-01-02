@@ -98,6 +98,13 @@ We have integrated the bge-m3 as our local embedding model, which excels in mult
 
 ![Local Knowledge Base Screenshot](https://5ire.app/knowledge.png)
 
+## 🗂️ LongMemory (Optional)
+
+The optional LongMemory integration stores chat prompts and replies in a local SQLite database. It is disabled by default; enable it with `LONGMEMORY_ENABLED=true` and optionally set `LONGMEMORY_DB_PATH` to choose the database file (defaults to `LongMemory/longmemory.db` in the app user data folder).
+
+> [!NOTE]
+> Deleting a chat or message in 5ire does not erase text that was already stored in LongMemory. To clear stored memories, disable LongMemory and delete the SQLite database file at the configured path.
+
 ## 📈 Usage Analytics
 
 By keeping track of your API usage and spending, you can gain a better understanding of how much you're spending on the API and make informed decisions to optimize your use of the service.

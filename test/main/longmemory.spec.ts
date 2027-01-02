@@ -5,6 +5,15 @@ import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { LongMemoryProvider, resolveLongMemoryConfig } from "../../src/providers/LongMemory";
 
+const isLongMemoryInstalled = () => {
+  try {
+    require.resolve("longmemory");
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const resolveNodeExecutable = () => {
   const electronDirectory = resolve(__dirname, "../../node_modules/electron");
 
@@ -85,7 +94,9 @@ describe("LongMemory provider", () => {
     });
   });
 
-  it("persists and recalls memories with the sqlite store", () => {
+  const persistenceIt = isLongMemoryInstalled() ? it : it.skip;
+
+  persistenceIt("persists and recalls memories with the sqlite store", () => {
     const scriptPath = join(folder, "exercise-longmemory.ts");
     const providerPath = resolve(__dirname, "../../src/providers/LongMemory.ts");
 
@@ -141,6 +152,7 @@ main().catch((error) => {
       cwd: process.cwd(),
       encoding: "utf8",
       env: { ...process.env, ...env },
+      timeout: 60000,
     });
 
     expect(output).toContain("persisted");
